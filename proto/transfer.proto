@@ -1,0 +1,9 @@
+syntax = "proto3";
+package wallet.v1;
+
+message TransferPosted {
+  string transfer_id = 1;
+  int64 sender_id = 2;
+  int64 recipient_id = 3;
+  int64 amount_minor = 4;
+}

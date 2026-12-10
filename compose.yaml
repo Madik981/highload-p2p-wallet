@@ -1,0 +1,108 @@
+name: p2p-wallet
+
+x-broker: &broker
+  image: apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9
+  restart: unless-stopped
+  environment: &kraft
+    CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    KAFKA_PROCESS_ROLES: broker,controller
+    KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
+    KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+    KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+    KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+    KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+    KAFKA_LOG_DIRS: /var/lib/kafka/data
+    KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
+
+x-app: &app
+  image: p2p-wallet-app:local
+  pull_policy: never
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql://wallet:wallet_demo@primary/wallet
+    REPLICA_URL: postgresql://wallet:wallet_demo@replica/wallet
+    BROKERS: kafka1:9092,kafka2:9092,kafka3:9092
+
+services:
+  primary:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wallet
+      POSTGRES_PASSWORD: local_admin_demo
+    command: [postgres, -c, wal_keep_size=256MB]
+    volumes:
+      - primary:/var/lib/postgresql/data
+      - ./db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/02-replication.sh:/docker-entrypoint-initdb.d/02-replication.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, localhost, -U, postgres, -d, wallet]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  replica:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    user: postgres
+    environment:
+      PGDATA: /var/lib/postgresql/data/standby
+    entrypoint: [sh, /replica.sh]
+    depends_on:
+      primary: {condition: service_healthy}
+    volumes:
+      - replica:/var/lib/postgresql/data
+      - ./db/replica.sh:/replica.sh:ro
+  kafka1:
+    <<: *broker
+    environment:
+      <<: *kraft
+      KAFKA_NODE_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka1:9092
+    volumes: [kafka1:/var/lib/kafka/data]
+  kafka2:
+    <<: *broker
+    environment:
+      <<: *kraft
+      KAFKA_NODE_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka2:9092
+    volumes: [kafka2:/var/lib/kafka/data]
+  kafka3:
+    <<: *broker
+    environment:
+      <<: *kraft
+      KAFKA_NODE_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka3:9092
+    volumes: [kafka3:/var/lib/kafka/data]
+  topic:
+    image: apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9
+    depends_on: [kafka1, kafka2, kafka3]
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka1:9092,kafka2:9092,kafka3:9092 --create --if-not-exists --topic transfers.v1 --partitions 6 --replication-factor 3 --config min.insync.replicas=2; do sleep 2; done
+  api:
+    <<: *app
+    build: .
+    ports: ["127.0.0.1:${WALLET_PORT:-8080}:8000"]
+    depends_on:
+      primary: {condition: service_healthy}
+  relay:
+    <<: *app
+    command: [python, -m, wallet.relay]
+    depends_on:
+      primary: {condition: service_healthy}
+      topic: {condition: service_completed_successfully}
+  worker:
+    <<: *app
+    command: [python, -m, wallet.worker]
+    depends_on:
+      primary: {condition: service_healthy}
+      topic: {condition: service_completed_successfully}
+volumes:
+  primary:
+  replica:
+  kafka1:
+  kafka2:
+  kafka3:
