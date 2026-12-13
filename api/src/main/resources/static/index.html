@@ -11,24 +11,43 @@
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1"/></symbol>
     <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="reload" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-3M3 14a9 9 0 0 0 16 3"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
-  <header>
+  <section id="access" hidden>
+    <h1><img src="/wallet.svg" width="40" height="40" alt="">P2P Wallet</h1>
+    <form class="panel" id="credentials" novalidate>
+      <div class="tabs">
+        <button type="button" id="login-tab" aria-pressed="true">Вход</button>
+        <button type="button" id="register-tab" aria-pressed="false">Регистрация</button>
+      </div>
+      <label for="login">Логин</label>
+      <input id="login" autocomplete="username" placeholder="Введите логин" maxlength="32" required>
+      <label for="password">Пароль</label>
+      <div class="secret">
+        <input id="password" type="password" autocomplete="current-password" placeholder="Введите пароль" maxlength="72" required>
+        <button id="reveal" type="button" aria-label="Показать пароль"><svg aria-hidden="true"><use href="#eye"/></svg></button>
+      </div>
+      <p id="auth-error" class="error" role="alert"></p>
+      <button id="sign" class="primary">Войти</button>
+    </form>
+  </section>
+
+  <header hidden>
     <div class="wrap bar">
       <h1><img src="/wallet.svg" width="34" height="34" alt="">P2P Wallet</h1>
-      <div class="select account">
-        <svg aria-hidden="true"><use href="#user"/></svg>
-        <select id="account" aria-label="Мой счёт"></select>
-        <svg aria-hidden="true"><use href="#down"/></svg>
+      <div class="profile">
+        <div><b id="name"></b><small id="number"></small></div>
+        <button id="logout" type="button" aria-label="Выйти" title="Выйти">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="wrap">
+  <main class="wrap" hidden>
     <div class="wallet">
       <section class="balance">
         <h2>Баланс
@@ -38,17 +57,13 @@
         </h2>
         <strong id="balance" aria-live="polite">…</strong>
         <button type="button" id="retry-balance" hidden>Повторить</button>
+        <button id="fund" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Пополнить</button>
         <div class="cards" aria-hidden="true"><i></i></div>
       </section>
       <form id="transfer" class="panel" novalidate>
         <h2>Новый перевод</h2>
         <label for="recipient">Получатель</label>
-        <div class="select">
-          <select id="recipient" required>
-            <option value="" disabled selected>Выберите счёт</option>
-          </select>
-          <svg aria-hidden="true"><use href="#down"/></svg>
-        </div>
+        <input id="recipient" inputmode="numeric" placeholder="Номер счёта" maxlength="15" autocomplete="off" required>
         <label for="amount">Сумма</label>
         <div class="money">
           <input id="amount" type="text" inputmode="decimal" placeholder="0,00" maxlength="16"
@@ -84,7 +99,28 @@
     </button>
   </template>
 
-  <dialog aria-labelledby="title">
+  <dialog id="funding" aria-labelledby="fund-title">
+    <form id="deposit" novalidate>
+      <div class="heading">
+        <h2 id="fund-title">Демо-пополнение</h2>
+        <button type="button" id="cancel" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <label for="deposit-amount">Сумма</label>
+      <div class="money">
+        <input id="deposit-amount" inputmode="decimal" placeholder="До 100 000" maxlength="16" autocomplete="off" required>
+        <span>₸</span>
+      </div>
+      <div class="presets">
+        <button type="button" value="1000">1 000 ₸</button>
+        <button type="button" value="10000">10 000 ₸</button>
+        <button type="button" value="50000">50 000 ₸</button>
+      </div>
+      <p id="fund-error" class="error" role="alert"></p>
+      <button class="primary" id="confirm"><span>Пополнить</span></button>
+    </form>
+  </dialog>
+
+  <dialog id="receipt" aria-labelledby="title">
     <div class="heading">
       <h2 id="title">Детали перевода</h2>
       <button id="dismiss" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>

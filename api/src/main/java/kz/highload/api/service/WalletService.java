@@ -13,5 +13,5 @@ public interface WalletService {
     TransferResult transfer(UUID key, TransferRequest request);
     AccountBalance balance(long accountId);
     List<HistoryEntry> history(long accountId, long before, int limit);
-    Optional<Notification> notification(UUID id);
+    Optional<Notification> notification(UUID id, long accountId);
 }

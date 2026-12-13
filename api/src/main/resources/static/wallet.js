@@ -1,8 +1,12 @@
+import { currentUser } from './auth.js';
+
 const $ = id => document.getElementById(id);
-const account = $('account');
+const user = await currentUser();
+const accountId = user?.accountId;
+const reserve = 65;
 const recipient = $('recipient');
 const amount = $('amount');
-const dialog = document.querySelector('dialog');
+const dialog = $('receipt');
 const pageSize = 6;
 const money = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const currency = minor => money.format(minor / 100) + ' ₸';
@@ -11,22 +15,15 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function request(path, options = {}) {
   const response = await fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(12000), ...options });
+  if (response.status === 401 || response.status === 403) {
+    location.replace('/');
+    throw new Error('Session changed');
+  }
   const data = await response.json();
   if (!response.ok) {
     throw Object.assign(new Error(data.detail), { status: response.status });
   }
   return data;
-}
-
-// The demo database seeds a fixed set of accounts.
-const accounts = Array.from({ length: 64 }, (_, i) => i + 1);
-for (const id of accounts) account.add(new Option(accountName(id), id));
-function setRecipients() {
-  recipient.length = 1;
-  for (const id of accounts) {
-    if (id !== Number(account.value)) recipient.add(new Option(accountName(id), id));
-  }
-  recipient.value = '';
 }
 
 let hidden = false;
@@ -57,7 +54,7 @@ $('visibility').onclick = () => {
 
 async function loadBalance(version) {
   try {
-    const result = await request('/accounts/' + account.value);
+    const result = await request('/accounts/' + accountId);
     if (version === revision) balance = result.balance_minor;
   } catch {
     if (version === revision) balance = null;
@@ -72,7 +69,7 @@ function entryButton(entry) {
   const day = date.toDateString() === new Date().toDateString() ? 'Сегодня'
     : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
   button.classList.toggle('incoming', incoming);
-  button.querySelector('b').textContent = incoming ? 'Со счёта №' + entry.sender_id : 'На счёт №' + entry.recipient_id;
+  button.querySelector('b').textContent = entry.sender_id === reserve ? 'Пополнение' : incoming ? 'Со счёта №' + entry.sender_id : 'На счёт №' + entry.recipient_id;
   button.querySelector('time').dateTime = entry.created_at;
   button.querySelector('time').textContent = day + ', ' + date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   button.querySelector('strong').textContent = (incoming ? '+' : '−') + currency(Math.abs(entry.delta_minor));
@@ -81,7 +78,7 @@ function entryButton(entry) {
 }
 
 async function loadHistory(version, before, expectedId) {
-  const path = '/accounts/' + account.value + '/history?limit=' + (pageSize + 1) + (before ? '&before=' + before : '');
+  const path = '/accounts/' + accountId + '/history?limit=' + (pageSize + 1) + (before ? '&before=' + before : '');
   $('more').disabled = true;
   $('message').textContent = '';
   try {
@@ -124,23 +121,13 @@ function refresh(expectedId) {
 }
 $('refresh').onclick = $('retry-balance').onclick = () => refresh();
 $('more').onclick = () => loadHistory(revision, cursor);
-account.onchange = () => {
-  sessionStorage.setItem('account', account.value);
-  balance = undefined;
-  showBalance();
-  $('entries').replaceChildren();
-  $('more').hidden = true;
-  $('error').textContent = '';
-  amount.value = '';
-  setRecipients();
-  refresh();
-};
-
 let receiptVersion = 0;
 function showDetails(item, fresh) {
-  $('title').textContent = fresh ? 'Перевод выполнен' : 'Детали перевода';
+  const deposit = item.sender_id === reserve;
+  $('title').textContent = deposit ? (fresh ? 'Баланс пополнен' : 'Демо-пополнение')
+    : fresh ? 'Перевод выполнен' : 'Детали перевода';
   $('total').textContent = currency(fresh ? item.amount_minor : Math.abs(item.delta_minor));
-  $('from').textContent = accountName(item.sender_id);
+  $('from').textContent = deposit ? 'Демо-счёт' : accountName(item.sender_id);
   $('to').textContent = accountName(item.recipient_id);
   $('date').textContent = new Date(item.created_at).toLocaleString('ru-RU');
   const id = fresh ? item.id : item.transfer_id;
@@ -183,33 +170,61 @@ function parseAmount(input) {
   return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
 }
 
-let pending = JSON.parse(sessionStorage.getItem('pending'));
-function setFormState(busy) {
-  account.disabled = recipient.disabled = amount.disabled = Boolean(pending);
-  $('submit').disabled = busy;
-  $('submit').querySelector('span').textContent = busy ? 'Отправляем…' : pending ? 'Повторить запрос' : 'Перевести';
+const funding = $('funding');
+const depositAmount = $('deposit-amount');
+const storageKey = 'pending:' + accountId;
+let pending = JSON.parse(sessionStorage.getItem(storageKey));
+let busy = false;
+
+$('fund').onclick = () => funding.showModal();
+$('cancel').onclick = () => funding.close();
+for (const preset of document.querySelectorAll('.presets button')) {
+  preset.onclick = () => { depositAmount.value = preset.value; };
+}
+funding.oncancel = event => { if (busy) event.preventDefault(); };
+
+function setFormState(sending) {
+  busy = sending;
+  const deposit = pending?.deposit;
+  recipient.disabled = amount.disabled = depositAmount.disabled = Boolean(pending);
+  for (const preset of document.querySelectorAll('.presets button')) preset.disabled = Boolean(pending);
+  $('logout').disabled = $('cancel').disabled = busy;
+  $('fund').disabled = busy || Boolean(pending && !deposit);
+  $('submit').disabled = busy || Boolean(deposit);
+  $('confirm').disabled = busy;
+  const label = busy ? 'Отправляем…' : 'Повторить запрос';
+  $('submit').querySelector('span').textContent = pending && !deposit ? label : 'Перевести';
+  $('confirm').querySelector('span').textContent = deposit ? label : 'Пополнить';
+  $('fund').lastChild.textContent = deposit ? 'Повторить пополнение' : 'Пополнить';
 }
 
-$('transfer').onsubmit = async event => {
+async function submit(event) {
   event.preventDefault();
-  if ($('submit').disabled) return;
-  const error = $('error');
+  const deposit = event.target === $('deposit');
+  if (busy || (pending && pending.deposit !== deposit)) return;
+  const error = $(deposit ? 'fund-error' : 'error');
   error.textContent = '';
   if (!pending) {
-    const minor = parseAmount(amount.value);
-    if (!recipient.value || !minor) {
-      error.textContent = !recipient.value ? 'Выберите получателя' : 'Введите сумму от 0,01 ₸ с точностью до тиына';
-      (!recipient.value ? recipient : amount).focus();
+    const minor = parseAmount(deposit ? depositAmount.value : amount.value);
+    const to = Number(recipient.value);
+    if (!deposit && (!/^\d+$/.test(recipient.value) || !to || to === accountId || to === reserve)) {
+      error.textContent = to === accountId ? 'Выберите другой счёт' : 'Проверьте номер счёта';
+      recipient.focus();
       return;
     }
-    const body = { sender_id: Number(account.value), recipient_id: Number(recipient.value), amount_minor: minor };
-    pending = { key: crypto.randomUUID(), body };
-    sessionStorage.setItem('pending', JSON.stringify(pending));
+    if (!minor || (deposit && minor > 10_000_000)) {
+      error.textContent = deposit ? 'Введите сумму от 0,01 до 100 000 ₸' : 'Введите сумму от 0,01 ₸ с точностью до тиына';
+      (deposit ? depositAmount : amount).focus();
+      return;
+    }
+    const body = deposit ? { amount_minor: minor } : { sender_id: accountId, recipient_id: to, amount_minor: minor };
+    pending = { deposit, key: crypto.randomUUID(), body };
+    sessionStorage.setItem(storageKey, JSON.stringify(pending));
   }
   setFormState(true);
   let receipt;
   try {
-    receipt = await request('/transfers', {
+    receipt = await request(deposit ? '/accounts/' + accountId + '/top-ups' : '/transfers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': pending.key },
       body: JSON.stringify(pending.body)
@@ -217,32 +232,39 @@ $('transfer').onsubmit = async event => {
     if (receipt.id !== pending.key) throw new Error('Unexpected receipt');
   } catch (failure) {
     if (![400, 404, 409, 422].includes(failure.status)) {
-      // The server may have committed before the connection failed.
-      error.textContent = 'Не удалось подтвердить перевод. Повторите запрос.';
+      error.textContent = 'Нет подтверждения. Повторите запрос.';
       setFormState(false);
       return;
     }
     error.textContent = failure.status === 409
-      ? (failure.message === 'Insufficient funds' ? 'Недостаточно средств' : 'Ключ уже использован для другого перевода')
-      : failure.status === 404 ? 'Счёт не найден' : 'Проверьте получателя и сумму';
+      ? (failure.message === 'Insufficient funds' ? 'Недостаточно средств' : 'Ключ операции уже использован')
+      : failure.status === 404 ? 'Счёт не найден' : 'Проверьте введённые данные';
   }
-  sessionStorage.removeItem('pending');
+  sessionStorage.removeItem(storageKey);
   pending = null;
   setFormState(false);
   if (receipt) {
-    amount.value = '';
-    recipient.value = '';
+    if (deposit) {
+      funding.close();
+      depositAmount.value = '';
+      $('error').textContent = '';
+    } else {
+      amount.value = recipient.value = '';
+    }
     showDetails(receipt, true);
     refresh(receipt.id);
   }
-};
-
-account.value = pending?.body.sender_id || sessionStorage.getItem('account') || '1';
-setRecipients();
-if (pending) {
-  recipient.value = pending.body.recipient_id;
-  amount.value = (pending.body.amount_minor / 100).toFixed(2).replace('.', ',');
-  $('error').textContent = 'Перевод не подтверждён. Повторите запрос.';
 }
-setFormState(false);
-refresh();
+
+if (user) {
+  $('transfer').onsubmit = $('deposit').onsubmit = submit;
+  if (pending) {
+    const { deposit, body } = pending;
+    if (deposit) funding.showModal();
+    else recipient.value = body.recipient_id;
+    (deposit ? depositAmount : amount).value = (body.amount_minor / 100).toFixed(2).replace('.', ',');
+    $(deposit ? 'fund-error' : 'error').textContent = 'Нет подтверждения. Повторите запрос.';
+  }
+  setFormState(false);
+  refresh();
+}

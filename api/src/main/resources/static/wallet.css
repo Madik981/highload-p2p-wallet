@@ -10,8 +10,8 @@
 * { box-sizing: border-box; }
 [hidden], .symbols, p:empty { display: none !important; }
 body, h1, h2, p, dl, dd { margin: 0; }
-button, input, select { font: inherit; color: inherit; }
-button, select { cursor: pointer; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
 button {
   display: inline-flex;
   justify-content: center;
@@ -22,7 +22,7 @@ button {
   background: transparent;
   border-radius: 9px;
 }
-button:disabled, select:disabled, input:disabled { cursor: default; opacity: .65; }
+button:disabled, input:disabled { cursor: default; opacity: .65; }
 :focus-visible { outline: 3px solid #82afff; outline-offset: 2px; }
 svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .wrap { width: min(1040px, 92%); margin: auto; }
@@ -47,8 +47,8 @@ main.wrap {
   overflow: hidden;
   color: #fff;
   background: var(--blue);
-  padding: 30px;
-  min-height: 170px;
+  padding: 22px 28px;
+  min-height: 194px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -88,8 +88,8 @@ main.wrap {
 .balance:has(.long) .cards { display: none; }
 
 label { display: block; margin: 22px 0 9px; font-size: 15px; line-height: 20px; font-weight: 500; }
-.select, .money { position: relative; }
-select, input {
+.secret, .money { position: relative; }
+input {
   width: 100%;
   height: 50px;
   padding: 0 44px 0 15px;
@@ -98,9 +98,9 @@ select, input {
   background: #fff;
   appearance: none;
 }
-input::placeholder, select:invalid { color: #6a7385; opacity: 1; }
-option { color: #151b29; }
-.select svg, .money span {
+input::placeholder { color: #6a7385; opacity: 1; }
+
+.money span {
   position: absolute;
   pointer-events: none;
   top: 50%;
@@ -108,10 +108,7 @@ option { color: #151b29; }
   right: 15px;
   color: #495369;
 }
-.select svg { width: 17px; }
-.account select { height: 42px; padding-inline: 42px 34px; width: auto; font-size: 15px; font-weight: 600; }
-.account svg:first-child { left: 14px; width: 18px; color: inherit; }
-.account svg:last-child { right: 12px; }
+
 .money span { font-size: 18px; }
 .primary {
   margin-top: 28px;
@@ -131,7 +128,7 @@ option { color: #151b29; }
 .entry {
   text-align: left;
   width: 100%;
-  min-height: 72px;
+  min-height: 76px;
   gap: 14px;
   border-radius: 0;
   border-bottom: 1px solid #ebedf2;
@@ -174,10 +171,8 @@ code { display: block; margin-top: 6px; font-size: 13px; overflow-wrap: anywhere
   h2 { font-size: 20px; }
   main.wrap { grid-template-columns: 100%; margin-block: 20px; }
   .wallet { gap: 18px; }
-  .account select { font-size: 14px; height: 38px; padding-inline: 32px 26px; }
-  .account svg:first-child { left: 9px; }
-  .account svg:last-child { right: 8px; }
-  .balance { min-height: 132px; }
+
+  .balance { min-height: 166px; }
   .panel { padding: 20px; }
   .history { padding-bottom: 10px; }
   .entry { min-height: 70px; }
@@ -193,4 +188,41 @@ code { display: block; margin-top: 6px; font-size: 13px; overflow-wrap: anywhere
   .direction { width: 30px; height: 30px; }
   dialog { padding: 18px; }
   dl { font-size: 14px; }
+}
+
+#access {
+  min-height: 94svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 32px 16px;
+}
+#access h1 { font-size: 28px; }
+#credentials { width: min(416px, 100%); padding: 32px; }
+.tabs { display: flex; background: #f1f3f8; border-radius: 12px; padding: 4px; }
+.tabs button { flex: 1; height: 42px; font-weight: 600; color: #555f72; }
+.tabs [aria-pressed="true"] { color: var(--blue); background: white; }
+.secret button { position: absolute; inset: 0 0 0 auto; width: 48px; color: var(--muted); }
+.secret button[aria-pressed="true"] { color: var(--blue); }
+.profile { display: flex; align-items: center; gap: 16px; text-align: right; }
+.profile b, .profile small { display: block; }
+.profile b { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; }
+.profile small { color: var(--muted); margin-top: 2px; }
+#logout { width: 40px; height: 40px; color: #495369; border: 1px solid var(--line); }
+#logout:hover, .presets button:hover { background: #eff4ff; color: var(--blue); }
+#fund { padding: 9px 15px; font-size: 15px; background: #fff; color: #1749cf; font-weight: 600; margin-top: 20px; gap: 6px; }
+#fund svg { width: 17px; height: 17px; }
+#fund:hover { background: #edf2ff; }
+.presets { display: flex; gap: 8px; margin-top: 14px; }
+.presets button { flex: 1; background: #f3f5fa; font-size: 14px; padding: 10px 0; }
+@media (max-width: 480px) {
+  #credentials { padding: 22px; }
+  .profile { font-size: 14px; gap: 8px; }
+  .profile small { font-size: 12px; }
+  #logout { width: 34px; height: 34px; }
+  .presets button { font-size: 13px; }
+  .balance { padding: 16px 20px; }
+  #fund { margin-top: 14px; }
 }

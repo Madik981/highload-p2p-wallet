@@ -11,6 +11,8 @@ class Load {
 
     static void run(int count, int concurrency) throws Exception {
         check(count > 0 && concurrency > 0, "Count and concurrency must be positive");
+        // Exclude authentication from transfer latency.
+        WalletChecks.parallel(64, 4, i -> WalletClient.login(i + 1));
         long start = System.nanoTime();
         var samples = WalletChecks.parallel(count, concurrency, i -> {
             long left = 2L * (i % 32) + 1;

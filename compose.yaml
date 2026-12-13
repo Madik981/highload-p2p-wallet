@@ -82,12 +82,22 @@ services:
     volumes:
       - leader3:/var/lib/mysql
       - ./db/galera.sh:/galera.sh:ro
+  wallet-schema:
+    image: mariadb:11.4
+    depends_on:
+      leader1: {condition: service_healthy}
+      leader2: {condition: service_healthy}
+      leader3: {condition: service_healthy}
+    volumes:
+      - ./db/auth.sql:/auth.sql:ro
+    entrypoint: [sh, -ec, "mariadb -hleader1 -uroot -pgalera_demo wallet < /auth.sql"]
   follower1:
     <<: *follower
     environment:
       SOURCE: leader1
       MARIADB_ROOT_PASSWORD: follower_demo
     depends_on:
+      wallet-schema: {condition: service_completed_successfully}
       leader1: {condition: service_healthy}
     volumes:
       - follower1:/var/lib/mysql
@@ -99,6 +109,7 @@ services:
       SOURCE: leader2
       MARIADB_ROOT_PASSWORD: follower_demo
     depends_on:
+      wallet-schema: {condition: service_completed_successfully}
       leader2: {condition: service_healthy}
     volumes:
       - follower2:/var/lib/mysql
@@ -110,6 +121,7 @@ services:
       SOURCE: leader3
       MARIADB_ROOT_PASSWORD: follower_demo
     depends_on:
+      wallet-schema: {condition: service_completed_successfully}
       leader3: {condition: service_healthy}
     volumes:
       - follower3:/var/lib/mysql
@@ -177,6 +189,7 @@ services:
       args: {SERVICE: api}
     ports: ["127.0.0.1:${WALLET_PORT:-8080}:8080"]
     depends_on:
+      wallet-schema: {condition: service_completed_successfully}
       leader1: {condition: service_healthy}
       leader2: {condition: service_healthy}
       leader3: {condition: service_healthy}

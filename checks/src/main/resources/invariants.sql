@@ -21,4 +21,10 @@ UNION ALL
 SELECT 'outbox sequence matches debit', NOT EXISTS (
     SELECT 1 FROM outbox o LEFT JOIN ledger_entries l
     ON l.account_id = o.sender_id AND l.id = o.id AND l.transfer_id = o.transfer_id
-    WHERE l.id IS NULL OR l.delta_minor >= 0);
+    WHERE l.id IS NULL OR l.delta_minor >= 0)
+UNION ALL
+SELECT 'every personal account has exactly one owner', NOT EXISTS (
+    SELECT 1 FROM accounts a LEFT JOIN wallet_users u ON u.account_id = a.id
+    WHERE (a.id <> 65 AND u.account_id IS NULL) OR (a.id = 65 AND u.account_id IS NOT NULL))
+    AND NOT EXISTS (
+    SELECT 1 FROM wallet_users u LEFT JOIN accounts a ON a.id = u.account_id WHERE a.id IS NULL);

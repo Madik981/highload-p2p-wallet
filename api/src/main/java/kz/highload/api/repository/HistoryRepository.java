@@ -14,11 +14,6 @@ public class HistoryRepository {
         this.jdbc = jdbc;
     }
 
-    public boolean accountExists(long accountId) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ?)")
-                .param(accountId).query(Boolean.class).single();
-    }
-
     public List<HistoryEntry> findPage(long accountId, long before, int limit) {
         return jdbc.sql("""
                 SELECT l.id, l.transfer_id, l.delta_minor, t.created_at, t.sender_id, t.recipient_id

@@ -23,24 +23,27 @@ docker compose up -d --build
 docker compose ps -a
 ```
 
-При первом запуске Galera создаёт 64 демонстрационных счёта с номерами 1–64. На каждом по 100 000 ₸. API принимает суммы в тиынах: `amount_minor: 12500` означает 125 ₸. Технический контейнер `topic` должен завершиться с кодом 0. Брокерам и потребителю требуется некоторое время на первый выбор лидеров и назначение партиций.
+При первом запуске Galera создаёт 64 демонстрационных счёта с номерами 1–64. На каждом по 100 000 ₸. API принимает суммы в тиынах: `amount_minor: 12500` означает 125 ₸. Контейнеры `topic` и `wallet-schema` должны завершиться с кодом 0. Брокерам и потребителю требуется некоторое время на первый выбор лидеров и назначение партиций.
 
-Откройте **[P2P Wallet](http://127.0.0.1:8080/)**. Выберите свой счёт вверху, укажите получателя и сумму в тенге, нажмите «Перевести». Нажатие на строку истории откроет квитанцию и статус уведомления. Кнопка обновления рядом с историей перечитывает и баланс.
+Откройте **[P2P Wallet](http://127.0.0.1:8080/)**. Перейдите в «Регистрация», укажите логин и пароль от 8 символов. Вы сразу войдёте в новый кошелёк с нулевым балансом. Номер счёта виден рядом с логином. Нажмите «Пополнить» и выберите сумму от 0,01 до 100 000 ₸. Чтобы сделать перевод, введите номер счёта получателя и сумму в тенге, нажмите «Перевести». Нажатие на строку истории откроет квитанцию и статус уведомления. Кнопка обновления рядом с историей перечитывает и баланс.
 
-[Веб-клиент](api/src/main/resources/static) раздаёт Spring Boot. Дополнительная сборка интерфейса не нужна. В учебном режиме доступны все 64 счёта без авторизации. Если ответ потерян, нажмите «Повторить запрос» в той же вкладке. Ключ и тело операции сохраняются при обновлении страницы до получения результата.
+[Веб-клиент](api/src/main/resources/static) раздаёт Spring Boot. Дополнительная сборка интерфейса не нужна. Для показа можно войти под логинами `demo1`–`demo64` с общим учебным паролем `WalletDemo2026`. Для показа двух пользователей откройте второе окно в режиме инкогнито. Вкладки одного профиля разделяют сессию. Если ответ потерян, нажмите «Повторить запрос» в той же вкладке. Ключ и тело операции сохраняются при обновлении страницы до получения результата.
+
+Сервис `wallet-schema` автоматически применяет [db/auth.sql](db/auth.sql) при запуске Compose, включая ранее созданные тома. Пополнение через `POST /accounts/{accountId}/top-ups` использует ключ идемпотентности и JSON с полем `amount_minor`. Деньги тестовые, их источник — счёт №65 без логина. Его начальный резерв составляет 1 млрд ₸. На повторном запуске резерв сохраняется.
 
 Для прямой работы с API откройте [Swagger UI](http://127.0.0.1:8080/docs) или используйте PowerShell:
 
 ```powershell
 $url = 'http://127.0.0.1:8080'
+$null = Invoke-RestMethod "$url/auth/login" -SessionVariable session -Method Post -ContentType 'application/json' -Body '{"login":"demo1","password":"WalletDemo2026"}'
 $key = [guid]::NewGuid().ToString()
 $headers = @{'Idempotency-Key' = $key}
 $body = '{"sender_id":1,"recipient_id":2,"amount_minor":12500}'
-Invoke-RestMethod "$url/accounts/1"
-Invoke-RestMethod "$url/transfers" -Method Post -ContentType 'application/json' -Headers $headers -Body $body
-Invoke-RestMethod "$url/accounts/1"
-Invoke-RestMethod "$url/accounts/2/history?limit=3"
-Invoke-RestMethod "$url/transfers/$key/notification"
+Invoke-RestMethod -WebSession $session "$url/accounts/1"
+Invoke-RestMethod -WebSession $session "$url/transfers" -Method Post -ContentType 'application/json' -Headers $headers -Body $body
+Invoke-RestMethod -WebSession $session "$url/accounts/1"
+Invoke-RestMethod -WebSession $session "$url/accounts/1/history?limit=3"
+Invoke-RestMethod -WebSession $session "$url/transfers/$key/notification"
 ```
 
 Первый POST возвращает `201`. Повтор с тем же ключом и телом возвращает ту же квитанцию и `200`. Для самостоятельного перевода нужен новый ключ. Изменение суммы под использованным ключом и нехватка средств дают `409`. Отказ по недостатку средств откатывается целиком. Пока обработчик не создал уведомление, его endpoint возвращает `202`. Для следующей страницы истории передайте `before`, равный `id` последней проводки на текущей странице.
@@ -51,11 +54,13 @@ Invoke-RestMethod "$url/transfers/$key/notification"
 
 ```powershell
 $headers['X-Wallet-Leader'] = '2'
-Invoke-RestMethod "$url/transfers" -Method Post -ContentType 'application/json' -Headers $headers -Body $body
-Invoke-RestMethod "$url/accounts/1/history?limit=3" -Headers @{'X-Wallet-Leader'='3'}
+Invoke-RestMethod -WebSession $session "$url/transfers" -Method Post -ContentType 'application/json' -Headers $headers -Body $body
+Invoke-RestMethod -WebSession $session "$url/accounts/1/history?limit=3" -Headers @{'X-Wallet-Leader'='3'}
 ```
 
 ## Проверки
+
+В PowerShell 7 запустите `.\checks\auth.ps1` для проверки регистрации, прав доступа, лимитов, повторной отправки пополнения и повторного входа. Скрипт создаёт новый тестовый профиль с одним зачислением.
 
 Выполняйте сценарии последовательно на демостенде. Они создают настоящие записи в учебном журнале.
 

@@ -127,15 +127,13 @@ public class WalletServiceImpl implements WalletService {
     @Override
     @Transactional(transactionManager = "historyTransactions", readOnly = true)
     public List<HistoryEntry> history(long accountId, long before, int limit) {
-        if (!history.accountExists(accountId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
-        }
+        // The session identifies an existing account even before the follower applies registration.
         return history.findPage(accountId, before, limit);
     }
 
     @Override
-    public Optional<Notification> notification(UUID id) {
-        if (transfers.find(id).isEmpty()) {
+    public Optional<Notification> notification(UUID id, long accountId) {
+        if (transfers.find(id).filter(t -> t.senderId() == accountId || t.recipientId() == accountId).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown transfer");
         }
         return Optional.ofNullable(http.build().get().uri(workerUrl + "/notifications/{id}", id)

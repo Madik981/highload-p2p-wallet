@@ -1,5 +1,6 @@
 package kz.highload.api.controller;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import kz.highload.api.dto.AccountBalance;
 import kz.highload.api.dto.HistoryEntry;
 import kz.highload.api.dto.Notification;
+import kz.highload.api.dto.Profile;
 import kz.highload.api.dto.TransferReceipt;
 import kz.highload.api.dto.TransferRequest;
 import kz.highload.api.service.WalletService;
@@ -27,11 +29,23 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequiredArgsConstructor
 public class WalletController {
+    private static final long DEMO_RESERVE = 65;
     private final WalletService service;
+
+    private void requireOwner(long owner, long accountId) {
+        if (owner != accountId) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account access denied");
+        }
+    }
 
     // Validate before opening a transaction so a client error cannot become a JDBC 503.
     @ModelAttribute
-    void selectNode(HttpServletRequest request) {
+    void selectNode(HttpServletRequest request,
+                    @SessionAttribute(value = Profile.SESSION_KEY, required = false) Profile profile) {
+        if (profile == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required");
+        }
+        request.setAttribute("owner", profile.accountId());
         var values = request.getHeaders("X-Wallet-Leader");
         if (values.hasMoreElements()) {
             String value = values.nextElement();
@@ -50,27 +64,50 @@ public class WalletController {
 
     @WalletNode
     @GetMapping("/accounts/{accountId}")
-    public AccountBalance balance(@PathVariable long accountId) {
+    public AccountBalance balance(@PathVariable long accountId, @RequestAttribute("owner") long owner) {
+        requireOwner(owner, accountId);
         return service.balance(accountId);
     }
 
     @WalletNode
     @GetMapping("/accounts/{accountId}/history")
     public List<HistoryEntry> history(
+            @RequestAttribute("owner") long owner,
             @PathVariable long accountId,
             @RequestParam(defaultValue = "9223372036854775807") @Positive long before,
             @RequestParam(defaultValue = "20") @Positive @Max(100) int limit) {
+        requireOwner(owner, accountId);
         return service.history(accountId, before, limit);
     }
 
     @WalletNode
-    @PostMapping("/transfers")
+    @PostMapping(value = "/transfers", consumes = "application/json")
     @ApiResponse(responseCode = "201", description = "Transfer committed", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "200", description = "Existing receipt", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "409", description = "Insufficient funds or a conflicting key")
     public ResponseEntity<TransferReceipt> transfer(
+            @RequestAttribute("owner") long owner,
             @RequestHeader("Idempotency-Key") UUID key,
             @Valid @RequestBody TransferRequest request) {
+        requireOwner(owner, request.senderId());
+        if (request.recipientId() == DEMO_RESERVE) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
+        }
+        return execute(key, request);
+    }
+
+    public record TopUp(@Positive @Max(10_000_000) @JsonProperty("amount_minor") long amountMinor) {}
+
+    @WalletNode
+    @PostMapping(value = "/accounts/{accountId}/top-ups", consumes = "application/json")
+    public ResponseEntity<TransferReceipt> topUp(
+            @RequestAttribute("owner") long owner, @PathVariable long accountId,
+            @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody TopUp input) {
+        requireOwner(owner, accountId);
+        return execute(key, new TransferRequest(DEMO_RESERVE, owner, input.amountMinor()));
+    }
+
+    private ResponseEntity<TransferReceipt> execute(UUID key, TransferRequest request) {
         var result = service.transfer(key, request);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(result.receipt());
@@ -81,8 +118,8 @@ public class WalletController {
     @ApiResponse(responseCode = "200", description = "Notification stored",
             content = @Content(schema = @Schema(implementation = Notification.class)))
     @ApiResponse(responseCode = "202", description = "Pending delivery")
-    public ResponseEntity<?> notification(@PathVariable UUID transferId) {
-        var notification = service.notification(transferId);
+    public ResponseEntity<?> notification(@PathVariable UUID transferId, @RequestAttribute("owner") long owner) {
+        var notification = service.notification(transferId, owner);
         if (notification.isEmpty()) {
             return ResponseEntity.accepted().body(Map.of("status", "pending"));
         }
