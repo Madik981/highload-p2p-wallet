@@ -2,7 +2,8 @@ import { currentUser } from './auth.js';
 
 const $ = id => document.getElementById(id);
 const user = await currentUser();
-const accountId = user?.accountId;
+const selectionKey = 'selected-account:' + user?.userId;
+let accountId = user?.accountId;
 const reserve = 65;
 const recipient = $('recipient');
 const amount = $('amount');
@@ -172,8 +173,8 @@ function parseAmount(input) {
 
 const funding = $('funding');
 const depositAmount = $('deposit-amount');
-const storageKey = 'pending:' + accountId;
-let pending = JSON.parse(sessionStorage.getItem(storageKey));
+let storageKey;
+let pending;
 let busy = false;
 
 $('fund').onclick = () => funding.showModal();
@@ -185,6 +186,8 @@ funding.oncancel = event => { if (busy) event.preventDefault(); };
 
 function setFormState(sending) {
   busy = sending;
+  $('source').disabled = busy || Boolean(pending);
+  $('create').disabled = busy || Boolean(pending);
   const deposit = pending?.deposit;
   recipient.disabled = amount.disabled = depositAmount.disabled = Boolean(pending);
   for (const preset of document.querySelectorAll('.presets button')) preset.disabled = Boolean(pending);
@@ -256,7 +259,54 @@ async function submit(event) {
   }
 }
 
-if (user) {
+function selectAccount(id) {
+  sessionStorage.setItem(selectionKey, String(id));
+  location.reload();
+}
+
+async function startWallet() {
+  const openingKey = 'opening:' + user.userId;
+  const list = await request('/accounts');
+  const selected = Number(sessionStorage.getItem(selectionKey));
+  if (list.some(account => account.id === selected)) accountId = selected;
+  for (const account of list) {
+    const label = account.name + ' · №' + account.id;
+    $('source').add(new Option(label, account.id, false, account.id === accountId));
+    if (account.id !== accountId) $('own-recipients').append(new Option(label, account.id));
+  }
+  $('number').textContent = accountName(accountId);
+  $('source').onchange = () => selectAccount(Number($('source').value));
+  storageKey = 'pending:' + accountId;
+  pending = JSON.parse(sessionStorage.getItem(storageKey));
+
+  const opening = JSON.parse(sessionStorage.getItem(openingKey));
+  if (opening) {
+    $('open-account').open = true;
+    $('account-name').value = opening.name;
+    $('accounts-error').textContent = 'Повторите запрос, чтобы получить номер счёта.';
+  }
+  $('create-account').onsubmit = async event => {
+    event.preventDefault();
+    const name = $('account-name').value.trim();
+    if (!name || busy || pending) return;
+    let attempt = JSON.parse(sessionStorage.getItem(openingKey));
+    if (attempt?.name !== name) attempt = { name, key: crypto.randomUUID() };
+    sessionStorage.setItem(openingKey, JSON.stringify(attempt));
+    setFormState(true);
+    $('account-name').disabled = true;
+    try {
+      const account = await request('/accounts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key },
+        body: JSON.stringify({ name })
+      });
+      sessionStorage.removeItem(openingKey);
+      selectAccount(account.id);
+    } catch {
+      $('accounts-error').textContent = 'Не удалось подтвердить открытие счёта. Повторите запрос.';
+      $('account-name').disabled = false;
+      setFormState(false);
+    }
+  };
   $('transfer').onsubmit = $('deposit').onsubmit = submit;
   if (pending) {
     const { deposit, body } = pending;
@@ -267,4 +317,13 @@ if (user) {
   }
   setFormState(false);
   refresh();
+}
+
+if (user) {
+  try {
+    await startWallet();
+  } catch {
+    $('accounts-error').textContent = 'Не удалось загрузить счета. Обновите страницу.';
+    $('source').disabled = $('create').disabled = $('submit').disabled = $('fund').disabled = true;
+  }
 }

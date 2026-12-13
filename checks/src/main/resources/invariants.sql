@@ -24,7 +24,11 @@ SELECT 'outbox sequence matches debit', NOT EXISTS (
     WHERE l.id IS NULL OR l.delta_minor >= 0)
 UNION ALL
 SELECT 'every personal account has exactly one owner', NOT EXISTS (
-    SELECT 1 FROM accounts a LEFT JOIN wallet_users u ON u.account_id = a.id
+    SELECT 1 FROM accounts a LEFT JOIN user_accounts u ON u.account_id = a.id
     WHERE (a.id <> 65 AND u.account_id IS NULL) OR (a.id = 65 AND u.account_id IS NOT NULL))
     AND NOT EXISTS (
-    SELECT 1 FROM wallet_users u LEFT JOIN accounts a ON a.id = u.account_id WHERE a.id IS NULL);
+    SELECT 1 FROM user_accounts u LEFT JOIN accounts a ON a.id = u.account_id WHERE a.id IS NULL)
+UNION ALL
+SELECT 'one main account per user', NOT EXISTS (
+    SELECT u.user_id FROM wallet_users u LEFT JOIN user_accounts a ON a.user_id = u.user_id AND a.creation_key IS NULL
+    GROUP BY u.user_id HAVING count(a.account_id) <> 1);

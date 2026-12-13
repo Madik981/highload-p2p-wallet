@@ -65,7 +65,7 @@ class Reconciliation {
     }
 
     private static void compareTables(Connection wallet, Connection node, String name) throws Exception {
-        for (String table : new String[]{"accounts ORDER BY id", "wallet_users ORDER BY account_id", "transfers ORDER BY id",
+        for (String table : new String[]{"accounts ORDER BY id", "wallet_users ORDER BY user_id", "user_accounts ORDER BY account_id", "transfers ORDER BY id",
                 "ledger_entries ORDER BY account_id,id", "outbox ORDER BY transfer_id"}) {
             String sql = "SELECT * FROM " + table;
             try (var left = wallet.createStatement(); var right = node.createStatement()) {
@@ -86,7 +86,7 @@ class Reconciliation {
                 }
             }
         }
-        System.out.println("PASS " + name + " matches leader1 across all five tables");
+        System.out.println("PASS " + name + " matches leader1 across all six tables");
     }
 
     private static void compareEvents(Connection wallet, Connection relay, Connection worker, long count) throws Exception {

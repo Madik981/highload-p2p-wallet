@@ -43,6 +43,27 @@ public class WalletServiceImpl implements WalletService {
     private String workerUrl;
 
     @Override
+    public OpenResult openAccount(long userId, String name, UUID key) {
+        String token = key.toString();
+        var existing = accounts.findByKey(userId, token);
+        if (existing.isEmpty()) {
+            try {
+                return transaction.execute(status -> new OpenResult(accounts.open(userId, name, token), true));
+            } catch (RuntimeException error) {
+                if (!isConflict(error)) throw error;
+                existing = accounts.findByKey(userId, token);
+                if (existing.isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Retry with the same Idempotency-Key");
+                }
+            }
+        }
+        if (!existing.get().name().equals(name)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key already used with another name");
+        }
+        return new OpenResult(existing.get(), false);
+    }
+
+    @Override
     public TransferResult transfer(UUID key, TransferRequest request) {
         long started = System.nanoTime();
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -132,8 +153,8 @@ public class WalletServiceImpl implements WalletService {
     }
 
     @Override
-    public Optional<Notification> notification(UUID id, long accountId) {
-        if (transfers.find(id).filter(t -> t.senderId() == accountId || t.recipientId() == accountId).isEmpty()) {
+    public Optional<Notification> notification(UUID id, long userId) {
+        if (transfers.find(id).filter(t -> accounts.owns(userId, t.senderId()) || accounts.owns(userId, t.recipientId())).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown transfer");
         }
         return Optional.ofNullable(http.build().get().uri(workerUrl + "/notifications/{id}", id)

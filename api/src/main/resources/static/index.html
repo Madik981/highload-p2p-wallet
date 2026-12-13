@@ -49,6 +49,19 @@
 
   <main class="wrap" hidden>
     <div class="wallet">
+      <section class="panel accounts">
+        <label for="source">Мои счета</label>
+        <select id="source" aria-label="Счёт для операций"></select>
+        <details id="open-account">
+          <summary>Открыть счёт</summary>
+          <form id="create-account">
+            <label for="account-name">Название счёта</label>
+            <input id="account-name" placeholder="Например, Накопления" maxlength="60" required>
+            <button class="primary" id="create">Открыть</button>
+          </form>
+        </details>
+        <p id="accounts-error" class="error" role="alert"></p>
+      </section>
       <section class="balance">
         <h2>Баланс
           <button type="button" id="visibility" aria-label="Скрыть баланс">
@@ -63,7 +76,8 @@
       <form id="transfer" class="panel" novalidate>
         <h2>Новый перевод</h2>
         <label for="recipient">Получатель</label>
-        <input id="recipient" inputmode="numeric" placeholder="Номер счёта" maxlength="15" autocomplete="off" required>
+        <input id="recipient" list="own-recipients" inputmode="numeric" placeholder="Номер счёта" maxlength="15" autocomplete="off" required>
+        <datalist id="own-recipients"></datalist>
         <label for="amount">Сумма</label>
         <div class="money">
           <input id="amount" type="text" inputmode="decimal" placeholder="0,00" maxlength="16"

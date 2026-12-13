@@ -12,6 +12,33 @@ import org.springframework.stereotype.Repository;
 public class AccountRepository {
     private final JdbcClient jdbc;
 
+    public record OwnedAccount(long id, String name) {}
+
+    public List<OwnedAccount> list(long userId) {
+        return jdbc.sql("""
+                SELECT account_id AS id, name FROM user_accounts WHERE user_id=?
+                ORDER BY creation_key IS NOT NULL, account_id
+                """).param(userId).query(OwnedAccount.class).list();
+    }
+
+    public boolean owns(long userId, long accountId) {
+        return jdbc.sql("SELECT EXISTS(SELECT 1 FROM user_accounts WHERE user_id=? AND account_id=?)")
+                .params(userId, accountId).query(Boolean.class).single();
+    }
+
+    public Optional<OwnedAccount> findByKey(long userId, String key) {
+        return jdbc.sql("SELECT account_id AS id, name FROM user_accounts WHERE user_id=? AND creation_key=?")
+                .params(userId, key).query(OwnedAccount.class).optional();
+    }
+
+    // Caller creates the ownership record and the zero balance in one transaction.
+    public OwnedAccount open(long userId, String name, String key) {
+        long id = jdbc.sql("INSERT INTO user_accounts (user_id,name,creation_key) VALUES (?,?,?) RETURNING account_id")
+                .params(userId, name, key).query(Long.class).single();
+        jdbc.sql("INSERT INTO accounts (id,opening_minor,balance_minor) VALUES (?,0,0)").param(id).update();
+        return new OwnedAccount(id, name);
+    }
+
     public Optional<AccountBalance> find(long accountId) {
         return jdbc.sql("SELECT id, balance_minor FROM accounts WHERE id = ?")
                 .param(accountId).query(AccountBalance.class).optional();

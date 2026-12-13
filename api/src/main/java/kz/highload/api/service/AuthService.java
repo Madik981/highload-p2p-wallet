@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import kz.highload.api.dto.Credentials;
 import kz.highload.api.dto.Profile;
+import kz.highload.api.repository.AccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.TransientDataAccessException;
@@ -18,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class AuthService {
     private final JdbcClient jdbc;
+    private final AccountRepository accounts;
     private final TransactionTemplate transaction;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final String dummy = encoder.encode("unused");
@@ -28,11 +30,9 @@ public class AuthService {
         try {
             return transaction.execute(status -> {
                 long id = jdbc.sql("""
-                        INSERT INTO wallet_users (login,password_hash) VALUES (?,?) RETURNING account_id
+                        INSERT INTO wallet_users (login,password_hash) VALUES (?,?) RETURNING user_id
                         """).params(login, hash).query(Long.class).single();
-                jdbc.sql("INSERT INTO accounts (id,opening_minor,balance_minor) VALUES (?,0,0)")
-                        .param(id).update();
-                return new Profile(id, login);
+                return new Profile(id, accounts.open(id, "Основной", null).id(), login);
             });
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Login already taken");
@@ -50,13 +50,16 @@ public class AuthService {
         if (!encoder.matches(password(input), user == null ? dummy : user.passwordHash()) || user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid login or password");
         }
-        return new Profile(user.accountId(), user.login());
+        return new Profile(user.userId(), user.accountId(), user.login());
     }
 
-    private record User(long accountId, String login, String passwordHash) {}
+    private record User(long userId, long accountId, String login, String passwordHash) {}
 
     private User find(String login) {
-        return jdbc.sql("SELECT account_id,login,password_hash FROM wallet_users WHERE login=?")
+        return jdbc.sql("""
+                SELECT u.user_id,a.account_id,u.login,u.password_hash FROM wallet_users u
+                JOIN user_accounts a ON a.user_id=u.user_id AND a.creation_key IS NULL WHERE login=?
+                """)
                 .param(login).query(User.class).optional().orElse(null);
     }
 

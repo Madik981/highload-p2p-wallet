@@ -9,6 +9,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import kz.highload.api.repository.AccountRepository;
+import kz.highload.api.repository.AccountRepository.OwnedAccount;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
 import java.util.Map;
@@ -32,8 +36,10 @@ public class WalletController {
     private static final long DEMO_RESERVE = 65;
     private final WalletService service;
 
+    private final AccountRepository accounts;
+
     private void requireOwner(long owner, long accountId) {
-        if (owner != accountId) {
+        if (!accounts.owns(owner, accountId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account access denied");
         }
     }
@@ -45,7 +51,7 @@ public class WalletController {
         if (profile == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required");
         }
-        request.setAttribute("owner", profile.accountId());
+        request.setAttribute("owner", profile.userId());
         var values = request.getHeaders("X-Wallet-Leader");
         if (values.hasMoreElements()) {
             String value = values.nextElement();
@@ -61,6 +67,20 @@ public class WalletController {
             description = "Select the leader or its history follower. Omit for round-robin.",
             schema = @Schema(allowableValues = {"1", "2", "3"}))
     private @interface WalletNode {}
+
+    public record NewAccount(@NotBlank @Size(max = 60) String name) {}
+
+    @GetMapping("/accounts")
+    public List<OwnedAccount> list(@RequestAttribute("owner") long owner) {
+        return accounts.list(owner);
+    }
+
+    @PostMapping(value = "/accounts", consumes = "application/json")
+    public ResponseEntity<OwnedAccount> open(@RequestAttribute("owner") long owner,
+            @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody NewAccount input) {
+        var account = service.openAccount(owner, input.name().strip(), key);
+        return ResponseEntity.status(account.created() ? HttpStatus.CREATED : HttpStatus.OK).body(account.account());
+    }
 
     @WalletNode
     @GetMapping("/accounts/{accountId}")
@@ -104,7 +124,7 @@ public class WalletController {
             @RequestAttribute("owner") long owner, @PathVariable long accountId,
             @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody TopUp input) {
         requireOwner(owner, accountId);
-        return execute(key, new TransferRequest(DEMO_RESERVE, owner, input.amountMinor()));
+        return execute(key, new TransferRequest(DEMO_RESERVE, accountId, input.amountMinor()));
     }
 
     private ResponseEntity<TransferReceipt> execute(UUID key, TransferRequest request) {
