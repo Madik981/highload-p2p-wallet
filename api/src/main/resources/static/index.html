@@ -148,6 +148,14 @@
       <dt id="review" hidden>Проверка</dt><dd id="flag" hidden>Требуется</dd>
     </dl>
     <div class="reference">ID перевода<code id="reference"></code></div>
+    <div class="reference" id="related-transfer" hidden><span id="related-label"></span><code id="related-id"></code></div>
+    <button type="button" class="primary" id="reverse" hidden>Вернуть перевод</button>
+    <form id="reverse-form" hidden>
+      <p id="reverse-summary"></p>
+      <p id="reverse-error" class="error" role="alert"></p>
+      <button type="submit" class="primary" id="confirm-reverse">Подтвердить возврат</button>
+      <button type="button" id="cancel-reverse">Назад</button>
+    </form>
   </dialog>
 </body>
 </html>

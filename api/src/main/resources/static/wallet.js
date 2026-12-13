@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const user = await currentUser();
 const selectionKey = 'selected-account:' + user?.userId;
 let accountId = user?.accountId;
+const ownAccounts = new Set();
 const reserve = 65;
 const recipient = $('recipient');
 const amount = $('amount');
@@ -70,7 +71,10 @@ function entryButton(entry) {
   const day = date.toDateString() === new Date().toDateString() ? 'Сегодня'
     : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
   button.classList.toggle('incoming', incoming);
-  button.querySelector('b').textContent = entry.sender_id === reserve ? 'Пополнение' : incoming ? 'Со счёта №' + entry.sender_id : 'На счёт №' + entry.recipient_id;
+  const label = entry.sender_id === reserve ? 'Пополнение'
+    : entry.original_transfer_id ? 'Возврат перевода'
+    : incoming ? 'Со счёта №' + entry.sender_id : 'На счёт №' + entry.recipient_id;
+  button.querySelector('b').textContent = entry.reversal_transfer_id ? label + ' · Возвращён' : label;
   button.querySelector('time').dateTime = entry.created_at;
   button.querySelector('time').textContent = day + ', ' + date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   button.querySelector('strong').textContent = (incoming ? '+' : '−') + currency(Math.abs(entry.delta_minor));
@@ -123,9 +127,17 @@ function refresh(expectedId) {
 $('refresh').onclick = $('retry-balance').onclick = () => refresh();
 $('more').onclick = () => loadHistory(revision, cursor);
 let receiptVersion = 0;
+let reversing = false;
+const reverseButton = $('reverse');
+const reverseForm = $('reverse-form');
+
 function showDetails(item, fresh) {
   const deposit = item.sender_id === reserve;
+  const returned = item.reversal_transfer_id;
+  const reversal = item.original_transfer_id;
   $('title').textContent = deposit ? (fresh ? 'Баланс пополнен' : 'Демо-пополнение')
+    : returned ? 'Перевод возвращён'
+    : reversal ? 'Возврат перевода'
     : fresh ? 'Перевод выполнен' : 'Детали перевода';
   $('total').textContent = currency(fresh ? item.amount_minor : Math.abs(item.delta_minor));
   $('from').textContent = deposit ? 'Демо-счёт' : accountName(item.sender_id);
@@ -133,12 +145,56 @@ function showDetails(item, fresh) {
   $('date').textContent = new Date(item.created_at).toLocaleString('ru-RU');
   const id = fresh ? item.id : item.transfer_id;
   $('reference').textContent = id;
+  $('related-transfer').hidden = !returned && !reversal;
+  $('related-label').textContent = returned ? 'ID возврата' : 'ID исходного перевода';
+  $('related-id').textContent = returned || reversal || '';
+  reverseButton.hidden = deposit || Boolean(returned || reversal) || !ownAccounts.has(item.recipient_id);
+  reverseForm.hidden = true;
+  $('reverse-error').textContent = '';
+  reverseButton.onclick = () => {
+    $('reverse-summary').textContent = 'Вернуть ' + $('total').textContent + ' со счёта №'
+      + item.recipient_id + ' на счёт №' + item.sender_id + '?';
+    reverseButton.hidden = true;
+    reverseForm.hidden = false;
+    $('confirm-reverse').focus();
+  };
+  reverseForm.onsubmit = event => {
+    event.preventDefault();
+    reverseTransfer(id);
+  };
   $('review').hidden = $('flag').hidden = true;
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   loadNotice(id, ++receiptVersion);
 }
 $('dismiss').onclick = () => dialog.close();
 dialog.onclose = () => receiptVersion++;
+dialog.oncancel = event => { if (reversing) event.preventDefault(); };
+$('cancel-reverse').onclick = () => {
+  reverseForm.hidden = true;
+  $('reverse-error').textContent = '';
+  reverseButton.hidden = false;
+  reverseButton.focus();
+};
+
+async function reverseTransfer(id) {
+  if (reversing) return;
+  reversing = true;
+  $('dismiss').disabled = $('confirm-reverse').disabled = $('cancel-reverse').disabled = true;
+  $('reverse-error').textContent = '';
+  try {
+    const receipt = await request('/transfers/' + id + '/reverse', { method: 'POST' });
+    showDetails({ ...receipt, original_transfer_id: id }, true);
+    refresh(receipt.id);
+  } catch (failure) {
+    $('reverse-error').textContent = failure.status === 409 ? 'Недостаточно средств на счёте для возврата'
+      : [404, 422].includes(failure.status) ? 'Этот перевод недоступен для возврата'
+      : 'Нет подтверждения возврата. Повторите запрос.';
+  } finally {
+    reversing = false;
+    $('dismiss').disabled = $('confirm-reverse').disabled = $('cancel-reverse').disabled = false;
+    (reverseForm.hidden ? $('dismiss') : $('confirm-reverse')).focus();
+  }
+}
 
 async function loadNotice(id, version) {
   const notice = $('notice');
@@ -270,6 +326,7 @@ async function startWallet() {
   const selected = Number(sessionStorage.getItem(selectionKey));
   if (list.some(account => account.id === selected)) accountId = selected;
   for (const account of list) {
+    ownAccounts.add(account.id);
     const label = account.name + ' · №' + account.id;
     $('source').add(new Option(label, account.id, false, account.id === accountId));
     if (account.id !== accountId) $('own-recipients').append(new Option(label, account.id));

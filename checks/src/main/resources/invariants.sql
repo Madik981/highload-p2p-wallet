@@ -31,4 +31,12 @@ SELECT 'every personal account has exactly one owner', NOT EXISTS (
 UNION ALL
 SELECT 'one main account per user', NOT EXISTS (
     SELECT u.user_id FROM wallet_users u LEFT JOIN user_accounts a ON a.user_id = u.user_id AND a.creation_key IS NULL
-    GROUP BY u.user_id HAVING count(a.account_id) <> 1);
+    GROUP BY u.user_id HAVING count(a.account_id) <> 1)
+UNION ALL
+SELECT 'reversals match original participants and amount', NOT EXISTS (
+    SELECT 1 FROM transfer_reversals link
+    JOIN transfers original ON original.id = link.original_id
+    JOIN transfers reversal ON reversal.id = link.reversal_id
+    WHERE original.sender_id = 65 OR reversal.sender_id <> original.recipient_id
+       OR reversal.recipient_id <> original.sender_id OR reversal.amount_minor <> original.amount_minor
+       OR EXISTS (SELECT 1 FROM transfer_reversals earlier WHERE earlier.reversal_id = original.id));

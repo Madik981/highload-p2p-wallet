@@ -154,6 +154,9 @@ dialog::backdrop { background: rgb(10 20 40 / 32%); }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 14px 10px; font-size: 15px; }
 dt, .reference { color: var(--muted); }
 dd { text-align: right; font-weight: 500; }
+#reverse-form { margin-top: 18px; }
+#reverse-summary { line-height: 1.5; }
+#cancel-reverse { width: 100%; min-height: 42px; color: var(--muted); }
 .reference { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; }
 code { display: block; margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
 

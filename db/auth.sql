@@ -30,8 +30,16 @@ WHERE NOT EXISTS (SELECT 1 FROM user_accounts a WHERE a.user_id=u.user_id);
 -- No login for the simulated funding source. Never refill it on restart.
 INSERT INTO accounts (id,opening_minor,balance_minor)
 SELECT 65,100000000000,100000000000 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE id=65);
+
+CREATE TABLE IF NOT EXISTS transfer_reversals (
+    original_id CHAR(36) PRIMARY KEY REFERENCES transfers(id),
+    reversal_id CHAR(36) NOT NULL UNIQUE REFERENCES transfers(id),
+    CHECK (original_id <> reversal_id)
+) ENGINE=InnoDB;
+
 -- Followers replicate only wallet. The application login exists on Galera only.
 USE mysql;
 GRANT INSERT ON wallet.wallet_users TO 'wallet'@'%';
 GRANT INSERT ON wallet.accounts TO 'wallet'@'%';
 GRANT INSERT ON wallet.user_accounts TO 'wallet'@'%';
+GRANT INSERT ON wallet.transfer_reversals TO 'wallet'@'%';

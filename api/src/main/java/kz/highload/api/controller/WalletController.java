@@ -1,5 +1,7 @@
 package kz.highload.api.controller;
 
+import static kz.highload.api.repository.AccountRepository.DEMO_RESERVE;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -10,10 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import kz.highload.api.repository.AccountRepository;
-import kz.highload.api.repository.AccountRepository.OwnedAccount;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +23,9 @@ import kz.highload.api.dto.Notification;
 import kz.highload.api.dto.Profile;
 import kz.highload.api.dto.TransferReceipt;
 import kz.highload.api.dto.TransferRequest;
+import kz.highload.api.dto.TransferResult;
+import kz.highload.api.repository.AccountRepository.OwnedAccount;
+import kz.highload.api.repository.AccountRepository;
 import kz.highload.api.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -33,9 +36,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequiredArgsConstructor
 public class WalletController {
-    private static final long DEMO_RESERVE = 65;
     private final WalletService service;
-
     private final AccountRepository accounts;
 
     private void requireOwner(long owner, long accountId) {
@@ -113,7 +114,18 @@ public class WalletController {
         if (request.recipientId() == DEMO_RESERVE) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
-        return execute(key, request);
+        return transferResponse(service.transfer(key, request));
+    }
+
+    @WalletNode
+    @PostMapping("/transfers/{transferId}/reverse")
+    @ApiResponse(responseCode = "201", description = "Reversal committed", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "200", description = "Existing reversal receipt", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "Transfer unavailable to this user")
+    @ApiResponse(responseCode = "409", description = "Insufficient funds in the original recipient's account")
+    @ApiResponse(responseCode = "422", description = "Transfer type cannot be reversed")
+    public ResponseEntity<TransferReceipt> reverse(@PathVariable UUID transferId, @RequestAttribute("owner") long owner) {
+        return transferResponse(service.reverse(transferId, owner));
     }
 
     public record TopUp(@Positive @Max(10_000_000) @JsonProperty("amount_minor") long amountMinor) {}
@@ -124,11 +136,11 @@ public class WalletController {
             @RequestAttribute("owner") long owner, @PathVariable long accountId,
             @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody TopUp input) {
         requireOwner(owner, accountId);
-        return execute(key, new TransferRequest(DEMO_RESERVE, accountId, input.amountMinor()));
+        var request = new TransferRequest(DEMO_RESERVE, accountId, input.amountMinor());
+        return transferResponse(service.transfer(key, request));
     }
 
-    private ResponseEntity<TransferReceipt> execute(UUID key, TransferRequest request) {
-        var result = service.transfer(key, request);
+    private ResponseEntity<TransferReceipt> transferResponse(TransferResult result) {
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(result.receipt());
     }

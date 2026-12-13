@@ -26,6 +26,23 @@ public class TransferRepository {
                 .query(TransferReceipt.class).single();
     }
 
+    public Optional<TransferReceipt> findReversal(UUID originalId) {
+        return jdbc.sql("""
+                SELECT t.* FROM transfer_reversals r JOIN transfers t ON t.id = r.reversal_id
+                WHERE r.original_id = ?
+                """).param(originalId.toString()).query(TransferReceipt.class).optional();
+    }
+
+    public boolean isReversal(UUID id) {
+        return jdbc.sql("SELECT EXISTS(SELECT 1 FROM transfer_reversals WHERE reversal_id = ?)")
+                .param(id.toString()).query(Boolean.class).single();
+    }
+
+    public void linkReversal(UUID originalId, UUID reversalId) {
+        jdbc.sql("INSERT INTO transfer_reversals (original_id, reversal_id) VALUES (?, ?)")
+                .params(originalId.toString(), reversalId.toString()).update();
+    }
+
     public void appendEntries(UUID id, TransferRequest request) {
         jdbc.sql("""
                 INSERT INTO ledger_entries (transfer_id, account_id, id, delta_minor)

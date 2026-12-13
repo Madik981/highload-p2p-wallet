@@ -9,7 +9,9 @@ import java.net.http.HttpRequest;
 import java.util.Map;
 import java.util.UUID;
 
+import static kz.highload.checks.WalletChecks.await;
 import static kz.highload.checks.WalletChecks.check;
+import static kz.highload.checks.WalletChecks.parallel;
 
 class AuthChecks {
     private final HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager())
@@ -79,7 +81,9 @@ class AuthChecks {
         var move = Map.of("sender_id", main, "recipient_id", savings, "amount_minor", 2500);
         request("/transfers", 201, move, internal);
         request("/transfers", 200, move, internal);
-        request("/accounts/" + savings + "/top-ups", 201, Map.of("amount_minor", 100), UUID.randomUUID());
+        UUID topUp = UUID.randomUUID();
+        request("/accounts/" + savings + "/top-ups", 201, Map.of("amount_minor", 100), topUp);
+        reverse(topUp, 1).expect(422);
 
         var other = new AuthChecks();
         other.request("/auth/login", 200, Map.of("login", "demo1", "password", "WalletDemo2026"), null);
@@ -89,9 +93,68 @@ class AuthChecks {
         other.request("/transfers/" + internal + "/notification", 404, null, null);
         var send = Map.of("sender_id", savings, "recipient_id", destination, "amount_minor", 500);
         other.request("/transfers", 403, send, UUID.randomUUID());
-        request("/transfers", 201, send, UUID.randomUUID());
+        UUID external = UUID.randomUUID();
+        request("/transfers", 201, send, external);
         check(balance(main) == 10025 && balance(savings) == 2100 && other.balance(destination) == 500,
                 "Internal transfer, top-up or external transfer posted to the wrong account");
+        verifyReversals(main, savings, internal, other, destination, external);
+    }
+
+    private void verifyReversals(long main, long savings, UUID internal, AuthChecks other,
+                                 long destination, UUID external) throws Exception {
+        new AuthChecks().reverse(external, 1).expect(401);
+        reverse(external, 1).expect(404);
+        other.reverse(UUID.randomUUID(), 1).expect(404);
+
+        other.request("/transfers", 201, Map.of("sender_id", destination, "recipient_id", savings,
+                "amount_minor", 400), UUID.randomUUID());
+        other.reverse(external, 2).expect(409);
+        check(other.balance(destination) == 100 && balance(savings) == 2500, "Rejected reversal changed balances");
+        request("/transfers", 201, Map.of("sender_id", savings, "recipient_id", destination,
+                "amount_minor", 400), UUID.randomUUID());
+
+        var attempts = parallel(9, 9, i -> other.reverse(external, i % 3 + 1));
+        check(attempts.stream().filter(reply -> reply.status() == 201).count() == 1, "Expected one reversal");
+        var reversal = attempts.stream().filter(reply -> reply.status() == 201).findFirst().orElseThrow().body();
+        for (var reply : attempts) {
+            check((reply.status() == 201 || reply.status() == 200) && reversal.equals(reply.body()),
+                    "Concurrent reversal returned a different receipt: " + reply);
+        }
+        check(reversal.required("sender_id").asLong() == destination
+                && reversal.required("recipient_id").asLong() == savings
+                && reversal.required("amount_minor").asLong() == 500, "Incorrect reversal receipt");
+        UUID reversalId = UUID.fromString(reversal.required("id").asText());
+        reverse(reversalId, 1).expect(422);
+        check(other.reverse(external, 3).expect(200).equals(reversal), "Replay after refund depleted the account");
+
+        verifyHistory(savings, external, reversalId, 500);
+        other.verifyHistory(destination, external, reversalId, -500);
+        var own = reverse(internal, 1).expect(201);
+        check(own.equals(reverse(internal, 2).expect(200))
+                && balance(main) == 12525 && balance(savings) == 100 && other.balance(destination) == 0,
+                "An account was debited or credited incorrectly");
+        System.out.println("PASS own and external reversals, authorization, balance check, replay and linked history");
+    }
+
+    private WalletClient.Reply reverse(UUID id, int leader) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(WalletClient.BASE + "/transfers/" + id + "/reverse"))
+                .header("X-Wallet-Leader", Integer.toString(leader)).POST(HttpRequest.BodyPublishers.noBody());
+        return WalletClient.send(client, request);
+    }
+
+    private void verifyHistory(long account, UUID original, UUID reversal, long delta) throws Exception {
+        await(15, () -> request("/accounts/" + account + "/history", 200, null, null), rows -> {
+            boolean originalLinked = false;
+            boolean reversalLinked = false;
+            for (var row : rows) {
+                String id = row.path("transfer_id").asText();
+                originalLinked |= id.equals(original.toString())
+                        && row.path("reversal_transfer_id").asText().equals(reversal.toString());
+                reversalLinked |= id.equals(reversal.toString()) && row.path("delta_minor").asLong() == delta
+                        && row.path("original_transfer_id").asText().equals(original.toString());
+            }
+            return originalLinked && reversalLinked;
+        });
     }
 
     private long balance(long id) throws Exception {

@@ -10,6 +10,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class AccountRepository {
+    public static final long DEMO_RESERVE = 65;
+
     private final JdbcClient jdbc;
 
     public record OwnedAccount(long id, String name) {}

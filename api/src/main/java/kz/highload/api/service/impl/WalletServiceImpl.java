@@ -1,8 +1,15 @@
 package kz.highload.api.service.impl;
 
+import static kz.highload.api.repository.AccountRepository.DEMO_RESERVE;
+
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.Supplier;
 import kz.highload.api.dto.AccountBalance;
 import kz.highload.api.dto.HistoryEntry;
 import kz.highload.api.dto.Notification;
@@ -15,16 +22,12 @@ import kz.highload.api.repository.TransferRepository;
 import kz.highload.api.service.WalletService;
 import kz.highload.contracts.TransferPosted;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import java.sql.SQLException;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -65,13 +68,43 @@ public class WalletServiceImpl implements WalletService {
 
     @Override
     public TransferResult transfer(UUID key, TransferRequest request) {
+        return retryTransfer(() -> post(key, request), "Retry with the same Idempotency-Key");
+    }
+
+    @Override
+    public TransferResult reverse(UUID originalId, long userId) {
+        UUID reversalId = UUID.randomUUID();
+        return retryTransfer(() -> reverse(originalId, userId, reversalId), "Retry the same reversal");
+    }
+
+    private TransferResult reverse(UUID originalId, long userId, UUID reversalId) {
+        var original = transfers.find(originalId)
+                .filter(receipt -> accounts.owns(userId, receipt.recipientId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown transfer"));
+        if (original.senderId() == DEMO_RESERVE || transfers.isReversal(originalId)) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Transfer cannot be reversed");
+        }
+        var request = new TransferRequest(original.recipientId(), original.senderId(), original.amountMinor());
+        var source = lockSource(request);
+
+        // Read after acquiring the account locks so a local retry sees a committed reversal.
+        var existing = transfers.findReversal(originalId);
+        if (existing.isPresent()) {
+            return new TransferResult(existing.get(), false);
+        }
+        var result = writeTransfer(reversalId, request, source);
+        transfers.linkReversal(originalId, reversalId);
+        return result;
+    }
+
+    private TransferResult retryTransfer(Supplier<TransferResult> operation, String retryMessage) {
         long started = System.nanoTime();
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             if (attempt > 0 && (System.nanoTime() - started >= RETRY_WINDOW || Thread.currentThread().isInterrupted())) {
                 break;
             }
             try {
-                return transaction.execute(status -> post(key, request));
+                return transaction.execute(status -> operation.get());
             } catch (RuntimeException error) {
                 // Certification can fail during COMMIT, outside the callback.
                 if (!isConflict(error)) {
@@ -87,7 +120,7 @@ public class WalletServiceImpl implements WalletService {
                 LockSupport.parkNanos(delay);
             }
         }
-        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Retry with the same Idempotency-Key");
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, retryMessage);
     }
 
     private boolean isConflict(Throwable error) {
@@ -101,10 +134,7 @@ public class WalletServiceImpl implements WalletService {
     }
 
     private TransferResult post(UUID key, TransferRequest request) {
-        long sender = request.senderId();
-        long recipient = request.recipientId();
-        long amount = request.amountMinor();
-        if (sender == recipient) {
+        if (request.senderId() == request.recipientId()) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Sender and recipient must differ");
         }
         var existing = transfers.find(key);
@@ -112,15 +142,26 @@ public class WalletServiceImpl implements WalletService {
             return replay(existing.get(), request);
         }
 
-        var locked = accounts.lockPair(sender, recipient);
+        return writeTransfer(key, request, lockSource(request));
+    }
+
+    private AccountBalance lockSource(TransferRequest request) {
+        long sender = request.senderId();
+        var locked = accounts.lockPair(sender, request.recipientId());
         if (locked.size() != 2) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
-        var receipt = transfers.insert(key, request);
-        var source = locked.get(0).id() == sender ? locked.get(0) : locked.get(1);
+        return locked.get(0).id() == sender ? locked.get(0) : locked.get(1);
+    }
+
+    private TransferResult writeTransfer(UUID key, TransferRequest request, AccountBalance source) {
+        long sender = request.senderId();
+        long recipient = request.recipientId();
+        long amount = request.amountMinor();
         if (source.balanceMinor() < amount) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Insufficient funds");
         }
+        var receipt = transfers.insert(key, request);
         accounts.applyDelta(sender, -amount);
         accounts.applyDelta(recipient, amount);
         transfers.appendEntries(key, request);
