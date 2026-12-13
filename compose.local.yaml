@@ -1,0 +1,24 @@
+x-external: &external
+  KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+
+services:
+  primary:
+    ports: ["127.0.0.1:15432:5432"]
+  replica:
+    ports: ["127.0.0.1:15433:5432"]
+  kafka1:
+    ports: ["127.0.0.1:29092:9094"]
+    environment:
+      <<: *external
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka1:9092,EXTERNAL://127.0.0.1:29092
+  kafka2:
+    ports: ["127.0.0.1:29093:9094"]
+    environment:
+      <<: *external
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka2:9092,EXTERNAL://127.0.0.1:29093
+  kafka3:
+    ports: ["127.0.0.1:29094:9094"]
+    environment:
+      <<: *external
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka3:9092,EXTERNAL://127.0.0.1:29094

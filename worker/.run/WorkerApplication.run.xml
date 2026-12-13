@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="WorkerApplication" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="kz.highload.worker.WorkerApplication" />
+    <module name="worker" />
+    <option name="VM_PARAMETERS" value="-Dspring.profiles.active=local -Xmx256m -XX:ActiveProcessorCount=2" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2"><option name="Make" enabled="true" /></method>
+  </configuration>
+</component>

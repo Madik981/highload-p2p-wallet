@@ -17,13 +17,13 @@ x-broker: &broker
     KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
 
 x-app: &app
-  image: p2p-wallet-app:local
-  pull_policy: never
   restart: unless-stopped
   environment:
-    DATABASE_URL: postgresql://wallet:wallet_demo@primary/wallet
-    REPLICA_URL: postgresql://wallet:wallet_demo@replica/wallet
-    BROKERS: kafka1:9092,kafka2:9092,kafka3:9092
+    DATABASE_URL: jdbc:postgresql://primary/wallet
+    REPLICA_URL: jdbc:postgresql://replica/wallet
+    DATABASE_USER: wallet
+    DATABASE_PASSWORD: wallet_demo
+    KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
 
 services:
   primary:
@@ -84,22 +84,35 @@ services:
         until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka1:9092,kafka2:9092,kafka3:9092 --create --if-not-exists --topic transfers.v1 --partitions 6 --replication-factor 3 --config min.insync.replicas=2; do sleep 2; done
   api:
     <<: *app
-    build: .
-    ports: ["127.0.0.1:${WALLET_PORT:-8080}:8000"]
+    build:
+      context: .
+      args: {SERVICE: api}
+    ports: ["127.0.0.1:${WALLET_PORT:-8080}:8080"]
     depends_on:
       primary: {condition: service_healthy}
   relay:
     <<: *app
-    command: [python, -m, wallet.relay]
+    build:
+      context: .
+      args: {SERVICE: relay}
     depends_on:
       primary: {condition: service_healthy}
       topic: {condition: service_completed_successfully}
   worker:
     <<: *app
-    command: [python, -m, wallet.worker]
+    build:
+      context: .
+      args: {SERVICE: worker}
     depends_on:
       primary: {condition: service_healthy}
       topic: {condition: service_completed_successfully}
+  checks:
+    <<: *app
+    profiles: [checks]
+    restart: "no"
+    build:
+      context: .
+      args: {SERVICE: checks}
 volumes:
   primary:
   replica:
