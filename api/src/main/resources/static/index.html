@@ -75,6 +75,8 @@
       </section>
       <form id="transfer" class="panel" novalidate>
         <h2>Новый перевод</h2>
+        <label for="sender">Со счёта</label>
+        <select id="sender" required></select>
         <label for="recipient">Получатель</label>
         <input id="recipient" list="own-recipients" inputmode="numeric" placeholder="Номер счёта" maxlength="15" autocomplete="off" required>
         <datalist id="own-recipients"></datalist>
@@ -149,6 +151,7 @@
     </dl>
     <div class="reference">ID перевода<code id="reference"></code></div>
     <div class="reference" id="related-transfer" hidden><span id="related-label"></span><code id="related-id"></code></div>
+    <button type="button" class="primary" id="repeat" hidden>Повторить перевод</button>
     <button type="button" class="primary" id="reverse" hidden>Вернуть перевод</button>
     <form id="reverse-form" hidden>
       <p id="reverse-summary"></p>

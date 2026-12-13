@@ -7,6 +7,7 @@ let accountId = user?.accountId;
 const ownAccounts = new Set();
 const reserve = 65;
 const recipient = $('recipient');
+const sender = $('sender');
 const amount = $('amount');
 const dialog = $('receipt');
 const pageSize = 6;
@@ -149,6 +150,21 @@ function showDetails(item, fresh) {
   $('related-label').textContent = returned ? 'ID возврата' : 'ID исходного перевода';
   $('related-id').textContent = returned || reversal || '';
   reverseButton.hidden = deposit || Boolean(returned || reversal) || !ownAccounts.has(item.recipient_id);
+  const repeat = $('repeat');
+  repeat.hidden = deposit || Boolean(reversal) || !ownAccounts.has(item.sender_id)
+    || (!fresh && item.delta_minor > 0);
+  repeat.disabled = busy || Boolean(pending);
+  repeat.onclick = () => {
+    if (busy || pending) return;
+    const minor = fresh ? item.amount_minor : Math.abs(item.delta_minor);
+    sender.value = String(item.sender_id);
+    updateRecipients();
+    recipient.value = String(item.recipient_id);
+    amount.value = Math.floor(minor / 100) + ',' + String(minor % 100).padStart(2, '0');
+    $('error').textContent = '';
+    dialog.close();
+    amount.focus();
+  };
   reverseForm.hidden = true;
   $('reverse-error').textContent = '';
   reverseButton.onclick = () => {
@@ -245,7 +261,7 @@ function setFormState(sending) {
   $('source').disabled = busy || Boolean(pending);
   $('create').disabled = busy || Boolean(pending);
   const deposit = pending?.deposit;
-  recipient.disabled = amount.disabled = depositAmount.disabled = Boolean(pending);
+  sender.disabled = recipient.disabled = amount.disabled = depositAmount.disabled = Boolean(pending);
   for (const preset of document.querySelectorAll('.presets button')) preset.disabled = Boolean(pending);
   $('logout').disabled = $('cancel').disabled = busy;
   $('fund').disabled = busy || Boolean(pending && !deposit);
@@ -266,8 +282,9 @@ async function submit(event) {
   if (!pending) {
     const minor = parseAmount(deposit ? depositAmount.value : amount.value);
     const to = Number(recipient.value);
-    if (!deposit && (!/^\d+$/.test(recipient.value) || !to || to === accountId || to === reserve)) {
-      error.textContent = to === accountId ? 'Выберите другой счёт' : 'Проверьте номер счёта';
+    const from = Number(sender.value);
+    if (!deposit && (!/^\d+$/.test(recipient.value) || !to || to === from || to === reserve)) {
+      error.textContent = to === from ? 'Выберите другой счёт' : 'Проверьте номер счёта';
       recipient.focus();
       return;
     }
@@ -276,7 +293,7 @@ async function submit(event) {
       (deposit ? depositAmount : amount).focus();
       return;
     }
-    const body = deposit ? { amount_minor: minor } : { sender_id: accountId, recipient_id: to, amount_minor: minor };
+    const body = deposit ? { amount_minor: minor } : { sender_id: from, recipient_id: to, amount_minor: minor };
     pending = { deposit, key: crypto.randomUUID(), body };
     sessionStorage.setItem(storageKey, JSON.stringify(pending));
   }
@@ -311,13 +328,19 @@ async function submit(event) {
       amount.value = recipient.value = '';
     }
     showDetails(receipt, true);
-    refresh(receipt.id);
+    refresh([receipt.sender_id, receipt.recipient_id].includes(accountId) ? receipt.id : undefined);
   }
 }
 
 function selectAccount(id) {
   sessionStorage.setItem(selectionKey, String(id));
   location.reload();
+}
+
+function updateRecipients() {
+  $('own-recipients').replaceChildren(...Array.from(sender.options)
+    .filter(option => option.value !== sender.value)
+    .map(option => new Option(option.text, option.value)));
 }
 
 async function startWallet() {
@@ -329,7 +352,7 @@ async function startWallet() {
     ownAccounts.add(account.id);
     const label = account.name + ' · №' + account.id;
     $('source').add(new Option(label, account.id, false, account.id === accountId));
-    if (account.id !== accountId) $('own-recipients').append(new Option(label, account.id));
+    sender.add(new Option(label, account.id, false, account.id === accountId));
   }
   $('number').textContent = accountName(accountId);
   $('source').onchange = () => selectAccount(Number($('source').value));
@@ -368,11 +391,16 @@ async function startWallet() {
   if (pending) {
     const { deposit, body } = pending;
     if (deposit) funding.showModal();
-    else recipient.value = body.recipient_id;
+    else {
+      sender.value = String(body.sender_id);
+      recipient.value = body.recipient_id;
+    }
     (deposit ? depositAmount : amount).value = (body.amount_minor / 100).toFixed(2).replace('.', ',');
     $(deposit ? 'fund-error' : 'error').textContent = 'Нет подтверждения. Повторите запрос.';
   }
   setFormState(false);
+  sender.onchange = updateRecipients;
+  updateRecipients();
   refresh();
 }
 

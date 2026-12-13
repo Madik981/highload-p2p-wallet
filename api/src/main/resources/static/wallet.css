@@ -231,5 +231,5 @@ code { display: block; margin-top: 6px; font-size: 13px; overflow-wrap: anywhere
 }
 
 .accounts label:first-child { margin-top: 0; }
-.accounts select { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 9px; }
+.accounts select, #sender { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 9px; }
 .accounts summary { margin-block: 14px; cursor: pointer; color: var(--blue); }
