@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>P2P Wallet</title>
+  <link rel="icon" href="/wallet.svg">
+  <link rel="stylesheet" href="/wallet.css">
+  <script type="module" src="/wallet.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="reload" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-3M3 14a9 9 0 0 0 16 3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <h1><img src="/wallet.svg" width="34" height="34" alt="">P2P Wallet</h1>
+      <div class="select account">
+        <svg aria-hidden="true"><use href="#user"/></svg>
+        <select id="account" aria-label="Мой счёт"></select>
+        <svg aria-hidden="true"><use href="#down"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="wallet">
+      <section class="balance">
+        <h2>Баланс
+          <button type="button" id="visibility" aria-label="Скрыть баланс">
+            <svg aria-hidden="true"><use href="#eye"/><path id="slash" d="M3 3l18 18"/></svg>
+          </button>
+        </h2>
+        <strong id="balance" aria-live="polite">…</strong>
+        <button type="button" id="retry-balance" hidden>Повторить</button>
+        <div class="cards" aria-hidden="true"><i></i></div>
+      </section>
+      <form id="transfer" class="panel" novalidate>
+        <h2>Новый перевод</h2>
+        <label for="recipient">Получатель</label>
+        <div class="select">
+          <select id="recipient" required>
+            <option value="" disabled selected>Выберите счёт</option>
+          </select>
+          <svg aria-hidden="true"><use href="#down"/></svg>
+        </div>
+        <label for="amount">Сумма</label>
+        <div class="money">
+          <input id="amount" type="text" inputmode="decimal" placeholder="0,00" maxlength="16"
+                 autocomplete="off" aria-label="Сумма в тенге" required>
+          <span>₸</span>
+        </div>
+        <p id="error" class="error" role="alert"></p>
+        <button class="primary" type="submit" id="submit">
+          <span>Перевести</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </form>
+    </div>
+
+    <section class="panel history">
+      <div class="heading">
+        <h2>История операций</h2>
+        <button id="refresh" type="button" aria-label="Обновить баланс и историю" title="Обновить">
+          <svg aria-hidden="true"><use href="#reload"/></svg>
+        </button>
+      </div>
+      <div id="entries"></div>
+      <p id="message" role="status"></p>
+      <button id="more" type="button" hidden>Показать ещё</button>
+    </section>
+  </main>
+
+  <template id="entry">
+    <button class="entry" type="button">
+      <span class="direction"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      <span class="info"><b></b><time></time></span>
+      <strong></strong>
+      <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
+    </button>
+  </template>
+
+  <dialog aria-labelledby="title">
+    <div class="heading">
+      <h2 id="title">Детали перевода</h2>
+      <button id="dismiss" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <strong id="total"></strong>
+    <dl>
+      <dt>Отправитель</dt><dd id="from"></dd>
+      <dt>Получатель</dt><dd id="to"></dd>
+      <dt>Дата</dt><dd id="date"></dd>
+      <dt>Уведомление</dt><dd id="notice" role="status"></dd>
+      <dt id="review" hidden>Проверка</dt><dd id="flag" hidden>Требуется</dd>
+    </dl>
+    <div class="reference">ID перевода<code id="reference"></code></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,248 @@
+const $ = id => document.getElementById(id);
+const account = $('account');
+const recipient = $('recipient');
+const amount = $('amount');
+const dialog = document.querySelector('dialog');
+const pageSize = 6;
+const money = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const currency = minor => money.format(minor / 100) + ' ₸';
+const accountName = id => 'Счёт №' + id;
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function request(path, options = {}) {
+  const response = await fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(12000), ...options });
+  const data = await response.json();
+  if (!response.ok) {
+    throw Object.assign(new Error(data.detail), { status: response.status });
+  }
+  return data;
+}
+
+// The demo database seeds a fixed set of accounts.
+const accounts = Array.from({ length: 64 }, (_, i) => i + 1);
+for (const id of accounts) account.add(new Option(accountName(id), id));
+function setRecipients() {
+  recipient.length = 1;
+  for (const id of accounts) {
+    if (id !== Number(account.value)) recipient.add(new Option(accountName(id), id));
+  }
+  recipient.value = '';
+}
+
+let hidden = false;
+let balance;
+let revision = 0;
+let cursor;
+function showBalance() {
+  const value = $('balance');
+  value.className = '';
+  $('retry-balance').hidden = balance !== null;
+  if (balance === null) {
+    value.textContent = 'Баланс недоступен';
+    value.className = 'unavailable';
+  } else if (hidden) {
+    value.textContent = '•••••• ₸';
+  } else {
+    value.textContent = balance === undefined ? '…' : currency(balance);
+    if (value.textContent.length > 12) value.className = 'long';
+  }
+}
+
+$('visibility').onclick = () => {
+  hidden = !hidden;
+  $('visibility').setAttribute('aria-pressed', String(hidden));
+  $('visibility').setAttribute('aria-label', hidden ? 'Показать баланс' : 'Скрыть баланс');
+  showBalance();
+};
+
+async function loadBalance(version) {
+  try {
+    const result = await request('/accounts/' + account.value);
+    if (version === revision) balance = result.balance_minor;
+  } catch {
+    if (version === revision) balance = null;
+  }
+  showBalance();
+}
+
+function entryButton(entry) {
+  const button = $('entry').content.firstElementChild.cloneNode(true);
+  const incoming = entry.delta_minor > 0;
+  const date = new Date(entry.created_at);
+  const day = date.toDateString() === new Date().toDateString() ? 'Сегодня'
+    : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  button.classList.toggle('incoming', incoming);
+  button.querySelector('b').textContent = incoming ? 'Со счёта №' + entry.sender_id : 'На счёт №' + entry.recipient_id;
+  button.querySelector('time').dateTime = entry.created_at;
+  button.querySelector('time').textContent = day + ', ' + date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  button.querySelector('strong').textContent = (incoming ? '+' : '−') + currency(Math.abs(entry.delta_minor));
+  button.onclick = () => showDetails(entry, false);
+  return button;
+}
+
+async function loadHistory(version, before, expectedId) {
+  const path = '/accounts/' + account.value + '/history?limit=' + (pageSize + 1) + (before ? '&before=' + before : '');
+  $('more').disabled = true;
+  $('message').textContent = '';
+  try {
+    // A follower may still be applying the debit when the receipt arrives.
+    let rows = await request(path);
+    for (const delay of [400, 900, 1800]) {
+      if (version !== revision) return;
+      if (!expectedId || rows.some(row => row.transfer_id === expectedId)) break;
+      $('message').textContent = 'Обновляем историю…';
+      await pause(delay);
+      if (version !== revision) return;
+      rows = await request(path);
+    }
+    if (version !== revision) return;
+    const entries = $('entries');
+    if (!before) entries.replaceChildren();
+    const page = rows.slice(0, pageSize);
+    entries.append(...page.map(entryButton));
+    cursor = page.at(-1)?.id;
+    $('more').hidden = rows.length <= pageSize;
+    $('message').textContent = !entries.children.length ? 'Операций пока нет' : '';
+    if (expectedId && !rows.some(row => row.transfer_id === expectedId)) {
+      $('message').textContent = 'История обновляется с задержкой';
+    }
+  } catch {
+    if (version === revision) $('message').textContent = 'Не удалось загрузить историю';
+  } finally {
+    if (version === revision) {
+      $('refresh').disabled = false;
+      $('more').disabled = false;
+    }
+  }
+}
+
+function refresh(expectedId) {
+  revision++;
+  $('refresh').disabled = true;
+  loadBalance(revision);
+  loadHistory(revision, null, expectedId);
+}
+$('refresh').onclick = $('retry-balance').onclick = () => refresh();
+$('more').onclick = () => loadHistory(revision, cursor);
+account.onchange = () => {
+  sessionStorage.setItem('account', account.value);
+  balance = undefined;
+  showBalance();
+  $('entries').replaceChildren();
+  $('more').hidden = true;
+  $('error').textContent = '';
+  amount.value = '';
+  setRecipients();
+  refresh();
+};
+
+let receiptVersion = 0;
+function showDetails(item, fresh) {
+  $('title').textContent = fresh ? 'Перевод выполнен' : 'Детали перевода';
+  $('total').textContent = currency(fresh ? item.amount_minor : Math.abs(item.delta_minor));
+  $('from').textContent = accountName(item.sender_id);
+  $('to').textContent = accountName(item.recipient_id);
+  $('date').textContent = new Date(item.created_at).toLocaleString('ru-RU');
+  const id = fresh ? item.id : item.transfer_id;
+  $('reference').textContent = id;
+  $('review').hidden = $('flag').hidden = true;
+  dialog.showModal();
+  loadNotice(id, ++receiptVersion);
+}
+$('dismiss').onclick = () => dialog.close();
+dialog.onclose = () => receiptVersion++;
+
+async function loadNotice(id, version) {
+  const notice = $('notice');
+  notice.textContent = 'Ожидается';
+  notice.className = '';
+  for (let i = 0; i < 12 && version === receiptVersion; i++) {
+    try {
+      const result = await request('/transfers/' + id + '/notification');
+      if (version !== receiptVersion) return;
+      if (result.transfer_id === id) {
+        notice.textContent = 'Доставлено';
+        notice.className = 'delivered';
+        $('review').hidden = $('flag').hidden = !result.needs_review;
+        return;
+      }
+      notice.textContent = 'Ожидается';
+    } catch {
+      if (version !== receiptVersion) return;
+      notice.textContent = 'Статус недоступен';
+    }
+    await pause(i < 3 ? 1000 : 4000);
+  }
+}
+
+// Parse the two decimal digits separately so the API receives integer tiyn.
+function parseAmount(input) {
+  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const minor = Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'));
+  return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
+}
+
+let pending = JSON.parse(sessionStorage.getItem('pending'));
+function setFormState(busy) {
+  account.disabled = recipient.disabled = amount.disabled = Boolean(pending);
+  $('submit').disabled = busy;
+  $('submit').querySelector('span').textContent = busy ? 'Отправляем…' : pending ? 'Повторить запрос' : 'Перевести';
+}
+
+$('transfer').onsubmit = async event => {
+  event.preventDefault();
+  if ($('submit').disabled) return;
+  const error = $('error');
+  error.textContent = '';
+  if (!pending) {
+    const minor = parseAmount(amount.value);
+    if (!recipient.value || !minor) {
+      error.textContent = !recipient.value ? 'Выберите получателя' : 'Введите сумму от 0,01 ₸ с точностью до тиына';
+      (!recipient.value ? recipient : amount).focus();
+      return;
+    }
+    const body = { sender_id: Number(account.value), recipient_id: Number(recipient.value), amount_minor: minor };
+    pending = { key: crypto.randomUUID(), body };
+    sessionStorage.setItem('pending', JSON.stringify(pending));
+  }
+  setFormState(true);
+  let receipt;
+  try {
+    receipt = await request('/transfers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': pending.key },
+      body: JSON.stringify(pending.body)
+    });
+    if (receipt.id !== pending.key) throw new Error('Unexpected receipt');
+  } catch (failure) {
+    if (![400, 404, 409, 422].includes(failure.status)) {
+      // The server may have committed before the connection failed.
+      error.textContent = 'Не удалось подтвердить перевод. Повторите запрос.';
+      setFormState(false);
+      return;
+    }
+    error.textContent = failure.status === 409
+      ? (failure.message === 'Insufficient funds' ? 'Недостаточно средств' : 'Ключ уже использован для другого перевода')
+      : failure.status === 404 ? 'Счёт не найден' : 'Проверьте получателя и сумму';
+  }
+  sessionStorage.removeItem('pending');
+  pending = null;
+  setFormState(false);
+  if (receipt) {
+    amount.value = '';
+    recipient.value = '';
+    showDetails(receipt, true);
+    refresh(receipt.id);
+  }
+};
+
+account.value = pending?.body.sender_id || sessionStorage.getItem('account') || '1';
+setRecipients();
+if (pending) {
+  recipient.value = pending.body.recipient_id;
+  amount.value = (pending.body.amount_minor / 100).toFixed(2).replace('.', ',');
+  $('error').textContent = 'Перевод не подтверждён. Повторите запрос.';
+}
+setFormState(false);
+refresh();
