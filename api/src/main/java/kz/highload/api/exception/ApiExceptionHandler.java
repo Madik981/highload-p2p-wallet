@@ -29,9 +29,10 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler({CannotCreateTransactionException.class, DataAccessResourceFailureException.class,
-            TransientDataAccessException.class})
+            TransientDataAccessException.class, org.springframework.web.client.RestClientException.class,
+            org.springframework.transaction.TransactionSystemException.class})
     ResponseEntity<?> unavailable() {
         return ResponseEntity.status(503).header("Retry-After", "1")
-                .body(Map.of("detail", "Database unavailable or busy"));
+                .body(Map.of("detail", "Service unavailable or busy"));
     }
 }

@@ -11,10 +11,16 @@ public class WalletChecks {
     public static void main(String[] args) throws Exception {
         String command = args.length == 0 ? "scenarios" : args[0];
         switch (command) {
+            case "migrate" -> LegacyImport.run();
+            case "consistency" -> {
+                Consistency.races();
+                Reconciliation.verify();
+            }
+            case "audit" -> Reconciliation.verify();
             case "scenarios" -> Scenarios.run();
             case "load" -> Load.run(args.length > 1 ? Integer.parseInt(args[1]) : 500,
                                     args.length > 2 ? Integer.parseInt(args[2]) : 24);
-            default -> throw new IllegalArgumentException("Expected scenarios or load [count] [concurrency]");
+            default -> throw new IllegalArgumentException("Expected migrate, consistency, audit, scenarios or load [count] [concurrency]");
         }
         Database.verifyLedger();
     }

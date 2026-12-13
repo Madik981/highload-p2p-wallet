@@ -25,21 +25,37 @@ class WalletClient {
         return send(HttpRequest.newBuilder(URI.create(BASE + path)).GET());
     }
 
+    static Reply get(String path, int leader) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(BASE + path))
+                .header("X-Wallet-Leader", Integer.toString(leader)).GET());
+    }
+
     static Reply transfer(long sender, long recipient, long amount) throws Exception {
         return transfer(sender, recipient, amount, UUID.randomUUID());
     }
 
     static Reply transfer(long sender, long recipient, long amount, UUID id) throws Exception {
+        return transfer(sender, recipient, amount, id, 0);
+    }
+
+    static Reply transfer(long sender, long recipient, long amount, UUID id, int leader) throws Exception {
         String body = """
                 {"sender_id":%d,"recipient_id":%d,"amount_minor":%d}
                 """.formatted(sender, recipient, amount);
-        return post(body, id);
+        return post(body, id, leader);
     }
 
     static Reply post(String body, UUID id) throws Exception {
+        return post(body, id, 0);
+    }
+
+    private static Reply post(String body, UUID id, int leader) throws Exception {
         var request = HttpRequest.newBuilder(URI.create(BASE + "/transfers"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
+        if (leader > 0) {
+            request.header("X-Wallet-Leader", Integer.toString(leader));
+        }
         if (id != null) {
             request.header("Idempotency-Key", id.toString());
         }

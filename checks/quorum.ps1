@@ -11,9 +11,14 @@ try {
     if ($receipt.id -ne $key) { throw 'Unexpected transfer receipt' }
     $notice = Invoke-RestMethod "$api/transfers/$key/notification"
     if ($notice.status -ne 'pending') { throw 'Expected a pending notification' }
-    $pending = docker compose exec -T primary psql -U postgres -d wallet -Atc "SELECT count(*) FROM outbox WHERE transfer_id = '$key' AND published_at IS NULL"
-    if ($LASTEXITCODE -ne 0 -or $pending -ne '1') { throw 'Expected one pending outbox record' }
-    Write-Output "Kafka quorum unavailable. Transfer $key committed; outbox pending."
+    $deadline = [DateTime]::UtcNow.AddSeconds(25)
+    do {
+        $pending = docker compose exec -T relay-db psql -U postgres -d relay -Atc "SELECT count(*) FROM deliveries WHERE transfer_id = '$key' AND published_at IS NULL"
+        if ($pending -eq '1') { break }
+        Start-Sleep -Milliseconds 300
+    } while ([DateTime]::UtcNow -lt $deadline)
+    if ($LASTEXITCODE -ne 0 -or $pending -ne '1') { throw 'Expected one pending relay record' }
+    Write-Output "Kafka quorum unavailable. Transfer $key committed; delivery pending."
 } finally {
     docker compose start kafka2 kafka3
     if ($LASTEXITCODE -ne 0) { throw 'Could not restart demo brokers' }

@@ -22,7 +22,7 @@ class Scenarios {
         check(schema.has("sender_id") && schema.has("recipient_id") && schema.has("amount_minor"),
                 "OpenAPI differs from transfer JSON");
         UUID id = UUID.randomUUID();
-        var responses = parallel(12, 12, i -> transfer(1, 2, 7, id));
+        var responses = parallel(12, 12, i -> transfer(1, 2, 7, id, 1 + i % 3));
         var receipt = responses.get(0).body();
         check(responses.stream().filter(r -> r.status() == 201).count() == 1, responses.toString());
         check(responses.stream().filter(r -> r.status() == 200).count() == 11, responses.toString());
@@ -32,6 +32,9 @@ class Scenarios {
         transfer(1, 1, 1).expect(422);
         transfer(1, 2, 0).expect(422);
         transfer(1, 999, 1).expect(404);
+        transfer(1, 2, 1, UUID.randomUUID(), 4).expect(422);
+        get("/accounts/1", 4).expect(422);
+        get("/accounts/1/history", 4).expect(422);
         get("/accounts/1/history?limit=101").expect(422);
         get("/accounts/1/history?before=0").expect(422);
         get("/transfers/" + UUID.randomUUID() + "/notification").expect(404);
@@ -44,6 +47,7 @@ class Scenarios {
         post(template.formatted("7"), null).expect(422);
         System.out.println("PASS concurrent retries, conflict and validation");
 
+        MultiLeader.verify();
         verifyConcurrentSpending();
         var opposite = parallel(40, 12, i -> i % 2 == 0 ? transfer(3, 4, 1) : transfer(4, 3, 1));
         opposite.forEach(r -> r.expect(201));
@@ -55,7 +59,7 @@ class Scenarios {
     private static void verifyConcurrentSpending() throws Exception {
         long available = get("/accounts/63").expect(200).get("balance_minor").asLong();
         long amount = available / 2 + 1;
-        var results = parallel(2, 2, i -> transfer(63, 61 + i, amount));
+        var results = parallel(2, 2, i -> transfer(63, 61 + i, amount, UUID.randomUUID(), i + 1));
         check(results.stream().filter(r -> r.status() == 409).count() == 1, results.toString());
         var winner = results.stream().filter(r -> r.status() == 201).findFirst().orElseThrow().body();
         transfer(winner.get("recipient_id").asLong(), 63, amount).expect(201);
@@ -92,17 +96,12 @@ class Scenarios {
     }
 
     private static void verifyReplica(UUID id, String marker) throws Exception {
-        try (var db = Database.open("REPLICA_URL");
-             var query = db.createStatement();
-             var result = query.executeQuery("SELECT pg_is_in_recovery()")) {
-            check(result.next() && result.getBoolean(1), "Expected a standby");
-        }
         String path = "/accounts/1/history?limit=1";
         var page = await(() -> get(path), r -> r.status() == 200
                 && marker.equals(r.body().path(0).path("transfer_id").asText())).body();
         var older = get(path + "&before=" + page.get(0).get("id")).expect(200).get(0);
         check(older.get("transfer_id").asText().equals(id.toString())
                 && older.get("delta_minor").asLong() == -7, "Incorrect history cursor");
-        System.out.println("PASS replica and history pagination");
+        System.out.println("PASS multi-leader reads and history pagination");
     }
 }

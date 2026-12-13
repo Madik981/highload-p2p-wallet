@@ -17,13 +17,13 @@ public class OutboxRepository {
 
     public List<PendingTransfer> pending() {
         return jdbc.sql("""
-                SELECT id, sender_id, payload FROM outbox
+                SELECT id, sender_id, payload FROM deliveries
                 WHERE published_at IS NULL ORDER BY id LIMIT 100
                 """).query(PendingTransfer.class).list();
     }
 
     public void markPublished(List<Long> ids) {
-        jdbc.sql("UPDATE outbox SET published_at = clock_timestamp() WHERE id IN (:ids)")
+        jdbc.sql("UPDATE deliveries SET published_at = clock_timestamp() WHERE id IN (:ids)")
                 .param("ids", ids).update();
     }
 }

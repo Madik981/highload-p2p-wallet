@@ -25,7 +25,7 @@ public class AccountRepository {
     }
 
     public void applyDelta(long accountId, long delta) {
-        jdbc.sql("UPDATE accounts SET balance_minor = balance_minor + ? WHERE id = ?")
+        jdbc.sql("UPDATE accounts SET balance_minor = balance_minor + ?, last_entry = last_entry + 1 WHERE id = ?")
                 .params(delta, accountId).update();
     }
 }

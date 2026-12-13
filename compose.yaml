@@ -16,44 +16,128 @@ x-broker: &broker
     KAFKA_LOG_DIRS: /var/lib/kafka/data
     KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
 
-x-app: &app
+x-galera: &galera
+  image: mariadb:11.4
   restart: unless-stopped
-  environment:
-    DATABASE_URL: jdbc:postgresql://primary/wallet
-    REPLICA_URL: jdbc:postgresql://replica/wallet
-    DATABASE_USER: wallet
-    DATABASE_PASSWORD: wallet_demo
-    KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+  entrypoint: [sh, /galera.sh]
+  stop_grace_period: 60s
+  healthcheck:
+    test: ["CMD-SHELL", "mariadb -uroot -p$$MARIADB_ROOT_PASSWORD -Nse \"SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME='WSREP_LOCAL_STATE_COMMENT'\" | grep -qx Synced"]
+    interval: 3s
+    timeout: 5s
+    retries: 60
+
+x-follower: &follower
+  image: mariadb:11.4
+  restart: unless-stopped
+  entrypoint: [bash, /follower.sh]
+  healthcheck:
+    test: ["CMD-SHELL", "mariadb -uroot -p$$MARIADB_ROOT_PASSWORD -e 'SHOW SLAVE STATUS\\G' | grep -Ec 'Slave_(IO|SQL)_Running: Yes' | grep -qx 2"]
+    interval: 4s
+    timeout: 5s
+    retries: 60
+
+x-postgres: &postgres
+  image: postgres:17-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: [CMD-SHELL, "pg_isready -h localhost -U postgres -d $$POSTGRES_DB"]
+    interval: 3s
+    timeout: 3s
+    retries: 30
+
+x-kafka-env: &kafka-env
+  KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+
+x-wallet-env: &wallet-env
+  HISTORY_NODES: follower1:3306,follower2:3306,follower3:3306
+  HISTORY_PASSWORD: history_demo
+  WALLET_NODES: leader1:3306,leader2:3306,leader3:3306
+  DATABASE_USER: wallet
+  DATABASE_PASSWORD: wallet_demo
 
 services:
+  leader1:
+    <<: *galera
+    environment:
+      NODE: leader1
+      MARIADB_ROOT_PASSWORD: galera_demo
+    volumes:
+      - leader1:/var/lib/mysql
+      - ./db/galera.sh:/galera.sh:ro
+      - ./db/wallet.sql:/docker-entrypoint-initdb.d/wallet.sql:ro
+  leader2:
+    <<: *galera
+    environment:
+      NODE: leader2
+      MARIADB_ROOT_PASSWORD: galera_demo
+    volumes:
+      - leader2:/var/lib/mysql
+      - ./db/galera.sh:/galera.sh:ro
+  leader3:
+    <<: *galera
+    environment:
+      NODE: leader3
+      MARIADB_ROOT_PASSWORD: galera_demo
+    volumes:
+      - leader3:/var/lib/mysql
+      - ./db/galera.sh:/galera.sh:ro
+  follower1:
+    <<: *follower
+    environment:
+      SOURCE: leader1
+      MARIADB_ROOT_PASSWORD: follower_demo
+    depends_on:
+      leader1: {condition: service_healthy}
+    volumes:
+      - follower1:/var/lib/mysql
+      - ./db/follower.sh:/follower.sh:ro
+      - ./db/snapshot.sql:/snapshot.sql:ro
+  follower2:
+    <<: *follower
+    environment:
+      SOURCE: leader2
+      MARIADB_ROOT_PASSWORD: follower_demo
+    depends_on:
+      leader2: {condition: service_healthy}
+    volumes:
+      - follower2:/var/lib/mysql
+      - ./db/follower.sh:/follower.sh:ro
+      - ./db/snapshot.sql:/snapshot.sql:ro
+  follower3:
+    <<: *follower
+    environment:
+      SOURCE: leader3
+      MARIADB_ROOT_PASSWORD: follower_demo
+    depends_on:
+      leader3: {condition: service_healthy}
+    volumes:
+      - follower3:/var/lib/mysql
+      - ./db/follower.sh:/follower.sh:ro
+      - ./db/snapshot.sql:/snapshot.sql:ro
+  relay-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: relay
+      POSTGRES_PASSWORD: relay_admin_demo
+    volumes:
+      - relay-db:/var/lib/postgresql/data
+      - ./db/relay.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+  worker-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: worker
+      POSTGRES_PASSWORD: worker_admin_demo
+    volumes:
+      - worker-db:/var/lib/postgresql/data
+      - ./db/worker.sql:/docker-entrypoint-initdb.d/schema.sql:ro
   primary:
-    image: postgres:17-alpine
-    restart: unless-stopped
+    <<: *postgres
+    profiles: [migration]
     environment:
       POSTGRES_DB: wallet
       POSTGRES_PASSWORD: local_admin_demo
-    command: [postgres, -c, wal_keep_size=256MB]
-    volumes:
-      - primary:/var/lib/postgresql/data
-      - ./db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ./db/02-replication.sh:/docker-entrypoint-initdb.d/02-replication.sh:ro
-    healthcheck:
-      test: [CMD, pg_isready, -h, localhost, -U, postgres, -d, wallet]
-      interval: 3s
-      timeout: 3s
-      retries: 30
-  replica:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    user: postgres
-    environment:
-      PGDATA: /var/lib/postgresql/data/standby
-    entrypoint: [sh, /replica.sh]
-    depends_on:
-      primary: {condition: service_healthy}
-    volumes:
-      - replica:/var/lib/postgresql/data
-      - ./db/replica.sh:/replica.sh:ro
+    volumes: [primary:/var/lib/postgresql/data]
   kafka1:
     <<: *broker
     environment:
@@ -83,39 +167,66 @@ services:
       - |
         until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka1:9092,kafka2:9092,kafka3:9092 --create --if-not-exists --topic transfers.v1 --partitions 6 --replication-factor 3 --config min.insync.replicas=2; do sleep 2; done
   api:
-    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *wallet-env
+      RELAY_URL: http://relay:8080
+      WORKER_URL: http://worker:8080
     build:
       context: .
       args: {SERVICE: api}
     ports: ["127.0.0.1:${WALLET_PORT:-8080}:8080"]
     depends_on:
-      primary: {condition: service_healthy}
+      leader1: {condition: service_healthy}
+      leader2: {condition: service_healthy}
+      leader3: {condition: service_healthy}
   relay:
-    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *kafka-env
+      DATABASE_URL: jdbc:postgresql://relay-db/relay
+      DATABASE_USER: relay
+      DATABASE_PASSWORD: relay_demo
     build:
       context: .
       args: {SERVICE: relay}
     depends_on:
-      primary: {condition: service_healthy}
+      relay-db: {condition: service_healthy}
       topic: {condition: service_completed_successfully}
   worker:
-    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *kafka-env
+      DATABASE_URL: jdbc:postgresql://worker-db/worker
+      DATABASE_USER: worker
+      DATABASE_PASSWORD: worker_demo
     build:
       context: .
       args: {SERVICE: worker}
     depends_on:
-      primary: {condition: service_healthy}
+      worker-db: {condition: service_healthy}
       topic: {condition: service_completed_successfully}
   checks:
-    <<: *app
+    environment:
+      <<: [*wallet-env, *kafka-env]
+      RELAY_DB: jdbc:postgresql://relay-db/relay
+      RELAY_PASSWORD: relay_demo
+      WORKER_DB: jdbc:postgresql://worker-db/worker
+      WORKER_PASSWORD: worker_demo
     profiles: [checks]
-    restart: "no"
     build:
       context: .
       args: {SERVICE: checks}
 volumes:
   primary:
-  replica:
+  follower1:
+  follower2:
+  follower3:
+  leader1:
+  leader2:
+  leader3:
+  relay-db:
+  worker-db:
   kafka1:
   kafka2:
   kafka3:

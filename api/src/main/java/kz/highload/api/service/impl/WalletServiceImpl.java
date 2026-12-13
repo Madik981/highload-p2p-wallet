@@ -17,19 +17,69 @@ import kz.highload.contracts.TransferPosted;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import java.sql.SQLException;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
 public class WalletServiceImpl implements WalletService {
+    private static final int MAX_ATTEMPTS = 16;
+    private static final long RETRY_WINDOW = TimeUnit.SECONDS.toNanos(4);
+
     private final AccountRepository accounts;
     private final TransferRepository transfers;
     private final HistoryRepository history;
 
+    private final TransactionTemplate transaction;
+    private final RestClient.Builder http;
+    @Value("${wallet.worker-url}")
+    private String workerUrl;
+
     @Override
-    @Transactional
     public TransferResult transfer(UUID key, TransferRequest request) {
+        long started = System.nanoTime();
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            if (attempt > 0 && (System.nanoTime() - started >= RETRY_WINDOW || Thread.currentThread().isInterrupted())) {
+                break;
+            }
+            try {
+                return transaction.execute(status -> post(key, request));
+            } catch (RuntimeException error) {
+                // Certification can fail during COMMIT, outside the callback.
+                if (!isConflict(error)) {
+                    throw error;
+                }
+                // Back off outside the transaction. Immediate retries can collide with the same hot pair.
+                int ceilingMs = Math.min(256, 16 << attempt);
+                long delayMs = ThreadLocalRandom.current().nextLong(ceilingMs / 2, ceilingMs);
+                long delay = TimeUnit.MILLISECONDS.toNanos(delayMs);
+                if (attempt + 1 == MAX_ATTEMPTS || System.nanoTime() - started + delay >= RETRY_WINDOW) {
+                    break;
+                }
+                LockSupport.parkNanos(delay);
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Retry with the same Idempotency-Key");
+    }
+
+    private boolean isConflict(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && ("40001".equals(sql.getSQLState())
+                    || sql.getErrorCode() == 1213 || sql.getErrorCode() == 1205 || sql.getErrorCode() == 1062)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private TransferResult post(UUID key, TransferRequest request) {
         long sender = request.senderId();
         long recipient = request.recipientId();
         long amount = request.amountMinor();
@@ -46,10 +96,6 @@ public class WalletServiceImpl implements WalletService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
         var receipt = transfers.insert(key, request);
-        if (receipt.isEmpty()) {
-            // A concurrent request committed this key while we waited for the locks.
-            return replay(transfers.find(key).orElseThrow(), request);
-        }
         var source = locked.get(0).id() == sender ? locked.get(0) : locked.get(1);
         if (source.balanceMinor() < amount) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Insufficient funds");
@@ -61,7 +107,7 @@ public class WalletServiceImpl implements WalletService {
                 .setTransferId(key.toString()).setSenderId(sender)
                 .setRecipientId(recipient).setAmountMinor(amount).build();
         transfers.enqueue(key, sender, event.toByteArray());
-        return new TransferResult(receipt.get(), true);
+        return new TransferResult(receipt, true);
     }
 
     private TransferResult replay(TransferReceipt receipt, TransferRequest request) {
@@ -79,6 +125,7 @@ public class WalletServiceImpl implements WalletService {
     }
 
     @Override
+    @Transactional(transactionManager = "historyTransactions", readOnly = true)
     public List<HistoryEntry> history(long accountId, long before, int limit) {
         if (!history.accountExists(accountId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
@@ -88,10 +135,10 @@ public class WalletServiceImpl implements WalletService {
 
     @Override
     public Optional<Notification> notification(UUID id) {
-        var notification = transfers.findNotification(id);
-        if (notification.isEmpty() && transfers.find(id).isEmpty()) {
+        if (transfers.find(id).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown transfer");
         }
-        return notification;
+        return Optional.ofNullable(http.build().get().uri(workerUrl + "/notifications/{id}", id)
+                .retrieve().body(Notification.class));
     }
 }

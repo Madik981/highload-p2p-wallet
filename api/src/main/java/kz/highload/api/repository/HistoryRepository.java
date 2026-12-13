@@ -8,19 +8,19 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class HistoryRepository {
-    private final JdbcClient replica;
+    private final JdbcClient jdbc;
 
-    public HistoryRepository(@Qualifier("replicaJdbc") JdbcClient replica) {
-        this.replica = replica;
+    public HistoryRepository(@Qualifier("historyJdbc") JdbcClient jdbc) {
+        this.jdbc = jdbc;
     }
 
     public boolean accountExists(long accountId) {
-        return replica.sql("SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ?)")
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ?)")
                 .param(accountId).query(Boolean.class).single();
     }
 
     public List<HistoryEntry> findPage(long accountId, long before, int limit) {
-        return replica.sql("""
+        return jdbc.sql("""
                 SELECT l.id, l.transfer_id, l.delta_minor, t.created_at, t.sender_id, t.recipient_id
                 FROM ledger_entries l JOIN transfers t ON t.id = l.transfer_id
                 WHERE l.account_id = ? AND l.id < ?

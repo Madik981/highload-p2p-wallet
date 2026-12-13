@@ -1,6 +1,8 @@
 package kz.highload.worker.repository;
 
 import java.util.UUID;
+import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -9,6 +11,11 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class NotificationRepository {
     private final JdbcClient jdbc;
+
+    public Optional<Map<String, Object>> find(UUID transferId) {
+        return jdbc.sql("SELECT * FROM notifications WHERE transfer_id = ?")
+                .param(transferId).query().listOfRows().stream().findFirst();
+    }
 
     public void insert(UUID transferId, long recipient, long amount, boolean needsReview,
                        int partition, long offset) {
