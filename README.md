@@ -1,6 +1,12 @@
 # P2P-кошелёк
 
+[Қазақша нұсқа](docs/kk/README.md)
+
 Локальный экзаменационный стенд для переводов в тенге. Клиент получает квитанцию после фиксации перевода в MariaDB Galera. История доступна с асинхронных фолловеров, а уведомление о зачислении появляется после обработки события в Kafka.
+
+**Защита и сдача** · [Подробное руководство](docs/GUIDE.md) · [Сценарий показа](docs/DEMO.md) · [Результаты](docs/RESULTS.md) · [Комплект для Canvas](docs/SUBMISSION.md)
+
+![Архитектура P2P Wallet](docs/architecture.png)
 
 ## Структура проекта
 
@@ -31,57 +37,34 @@ docker compose ps -a
 
 Сервис `wallet-schema` автоматически применяет [db/auth.sql](db/auth.sql) при запуске Compose, включая ранее созданные тома. Пополнение через `POST /accounts/{accountId}/top-ups` использует ключ идемпотентности и JSON с полем `amount_minor`. Деньги тестовые, их источник — счёт №65 без логина. Его начальный резерв составляет 1 млрд ₸. На повторном запуске резерв сохраняется.
 
-Для прямой работы с API откройте [Swagger UI](http://127.0.0.1:8080/docs) или используйте PowerShell:
+Для прямой работы с API откройте [Swagger UI](http://127.0.0.1:8080/docs), выполните POST /auth/login и используйте тот же адрес браузера. Необязательный заголовок `X-Wallet-Leader` со значениями 1–3 выбирает пишущий узел, а для истории — его персональную реплику. Чтобы увидеть повтор запроса на другом лидере, выполните `make defense`.
 
-```powershell
-$url = 'http://127.0.0.1:8080'
-$null = Invoke-RestMethod "$url/auth/login" -SessionVariable session -Method Post -ContentType 'application/json' -Body '{"login":"demo1","password":"WalletDemo2026"}'
-$key = [guid]::NewGuid().ToString()
-$headers = @{'Idempotency-Key' = $key}
-$body = '{"sender_id":1,"recipient_id":2,"amount_minor":12500}'
-Invoke-RestMethod -WebSession $session "$url/accounts/1"
-Invoke-RestMethod -WebSession $session "$url/transfers" -Method Post -ContentType 'application/json' -Headers $headers -Body $body
-Invoke-RestMethod -WebSession $session "$url/accounts/1"
-Invoke-RestMethod -WebSession $session "$url/accounts/1/history?limit=3"
-Invoke-RestMethod -WebSession $session "$url/transfers/$key/notification"
-```
+## Проверки через Makefile
 
-Первый POST возвращает `201`. Повтор с тем же ключом и телом возвращает ту же квитанцию и `200`. Для самостоятельного перевода нужен новый ключ. Изменение суммы под использованным ключом и нехватка средств дают `409`. Отказ по недостатку средств откатывается целиком. Пока обработчик не создал уведомление, его endpoint возвращает `202`. Для следующей страницы истории передайте `before`, равный `id` последней проводки на текущей странице.
-
-### Выбор лидера и фолловера
-
-В Swagger есть необязательный заголовок `X-Wallet-Leader` со значениями 1, 2 и 3. Для POST и баланса он выбирает пишущий узел. Для истории выбирается персональный фолловер с тем же номером. Без заголовка приложение чередует подключения. Повторите POST из примера с тем же ключом на другом лидере. В ответ придёт прежняя квитанция.
-
-```powershell
-$headers['X-Wallet-Leader'] = '2'
-Invoke-RestMethod -WebSession $session "$url/transfers" -Method Post -ContentType 'application/json' -Headers $headers -Body $body
-Invoke-RestMethod -WebSession $session "$url/accounts/1/history?limit=3" -Headers @{'X-Wallet-Leader'='3'}
-```
-
-## Проверки
-
-В PowerShell 7 запустите `.\checks\auth.ps1` для проверки регистрации, прав доступа, лимитов, повторной отправки пополнения и повторного входа. Скрипт создаёт новый тестовый профиль с одним зачислением.
-
-Выполняйте сценарии последовательно на демостенде. Они создают настоящие записи в учебном журнале.
+Команды запускаются из корня проекта. Для них нужны Docker Compose v2, GNU Make 4+ и POSIX sh. В Windows используется sh.exe из Git for Windows. При нестандартном пути передайте `make SHELL="D:/Git/bin/sh.exe" defense`. Java-проверки выполняются внутри контейнера checks, устанавливать JDK на хост для них не нужно. [Makefile](Makefile) управляет контейнерами и восстановлением после тестов. Проверки HTTP-ответов находятся в [AuthChecks](checks/src/main/java/kz/highload/checks/AuthChecks.java) и [DemoChecks](checks/src/main/java/kz/highload/checks/DemoChecks.java).
 
 ```sh
-docker compose run --rm --build checks scenarios
-docker compose run --rm --build checks consistency
-docker compose run --rm --build checks audit
-docker compose run --rm --build checks load 1000 32
+make up
+make status
+make help
 ```
 
-В PowerShell запустите `.\checks\replication.ps1`. Скрипт сверит пары лидер–фолловер, приостановит SQL-поток follower2, проведёт перевод на leader1 и покажет разницу между балансом на leader2 и историей с follower2. После возобновления репликации он дождётся новой проводки.
+Дождитесь загрузки баланса в клиенте. Выполняйте сценарии последовательно на учебном стенде, без параллельных переводов. Сценарии с переводами и регистрацией сохраняют записи в БД. При каждом запуске проверки Make обновляет образ checks через кэш Docker.
 
-Команда `consistency` проверяет конкурентные списания, один UUID с разными суммами и границы правила проверки переводов. Затем она запускает `audit`. Отдельный запуск `audit` только читает данные и ждёт завершения доставки. Сверяются все таблицы шести узлов кошелька, события relay и результаты worker. На время сверки остановите внешнюю нагрузку. Результаты и ограничения описаны в [разборе требований](docs/EXAM.md).
+| Команда | Назначение |
+|---|---|
+| `make auth` | Регистрация, права владельца, лимиты и повтор пополнения, выход и вход |
+| `make defense` | Один перевод №1 → №5, повторы через три лидера, проводки, Protobuf, партиция и offset |
+| `make replication` | Проверка трёх каналов, пауза SQL-потока follower2, устаревшая история и восстановление |
+| `make quorum` | Временная остановка kafka2 и kafka3, проверка ожидающего события в relay и доставки после восстановления |
+| `make galera-quorum` | Проверка отказа изолированного лидера в отдельном временном кластере с последующей очисткой |
+| `make demo` | Интеграционные сценарии, включая конкурентные переводы и повторную доставку |
+| `make consistency` | Гонки за один UUID и один баланс, затем полная сверка |
+| `make audit` | Только чтение. Сравнение шести узлов, проверка двух PostgreSQL и SQL-инвариантов |
+| `make load COUNT=1000 CONCURRENCY=32` | Число переводов и параллелизм для нагрузки |
+| `make db`, `make kafka` | Статус кластера, очередей и топика |
 
-Для проверки кворума самой Galera выполните `.\checks\galera-quorum.ps1` из корня проекта в PowerShell. Скрипт создаёт отдельный временный кластер, приостанавливает два узла, проверяет отказ в записи на оставшемся узле и восстановление работы. В конце он удаляет только свой временный проект и его тома.
-
-Для проверки сбоя в PowerShell выполните `.\checks\quorum.ps1`. Скрипт остановит два брокера этого Compose-проекта, проведёт перевод, проверит ожидающую публикации запись в базе relay и вернёт брокеры. Он завершится успешно после получения уведомления.
-
-Для остановки используйте `docker compose stop`. Именованные тома сохраняют базы и журнал Kafka. Чтобы выбрать другой порт, задайте `WALLET_PORT` перед запуском. Стенд использует демонстрационные учётные данные и счета без пользовательской аутентификации. Наружу опубликован только HTTP API на loopback-интерфейсе.
-
-Параметры `load` задают число переводов и параллелизм. Запускайте проверки после загрузки баланса в веб-клиенте. Модуль `checks` обращается к контейнеру API через внутреннюю сеть Docker. Если установлен Make, доступны `make up`, `make demo`, `make load COUNT=5000 CONCURRENCY=64`, `make db`, `make kafka`, `make status` и `make down`.
+`make down` останавливает проект и удаляет контейнеры, именованные тома сохраняются. Для другого порта используйте `make up WALLET_PORT=8181`. Сценарии обращаются к API по внутренней сети Docker.
 
 ## Запуск сервисов из IntelliJ IDEA
 
@@ -103,6 +86,7 @@ docker compose run --rm --build checks load 1000 32
 ```sh
 docker compose stop api relay worker
 docker compose --profile migration up -d --wait primary leader1 leader2 leader3 relay-db worker-db
+docker compose run --rm --no-deps wallet-schema
 docker compose run --rm --build checks migrate
 docker compose --profile migration stop primary
 docker compose up -d --build
@@ -113,4 +97,4 @@ docker compose up -d --build
 - [Критерии, баллы и доказательства по каждому требованию](docs/EXAM.md)
 - [Архитектура, модель данных и сценарий защиты](docs/DEFENSE.md)
 - [План проекта](docs/PLAN.md)
-- [База API](db/wallet.sql), [база relay](db/relay.sql), [база worker](db/worker.sql), [контракт события](contracts/src/main/proto/transfer.proto), [конфигурация стенда](compose.yaml)
+- [База API](db/wallet.sql), [пользователи и резерв](db/auth.sql), [база relay](db/relay.sql), [база worker](db/worker.sql), [контракт события](contracts/src/main/proto/transfer.proto), [конфигурация стенда](compose.yaml)

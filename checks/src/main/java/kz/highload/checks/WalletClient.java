@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 class WalletClient {
     private static final HttpClient HTTP = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final String BASE = System.getenv().getOrDefault("API_URL", "http://api:8080");
+    static final String BASE = System.getenv().getOrDefault("API_URL", "http://api:8080");
 
     private static final Map<Long, String> sessions = new ConcurrentHashMap<>();
 
@@ -60,6 +60,11 @@ class WalletClient {
 
     private static final Map<UUID, Long> senders = new ConcurrentHashMap<>();
 
+    static Reply notice(UUID key, long owner) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(BASE + "/transfers/" + key + "/notification"))
+                .header("Cookie", login(owner)).GET());
+    }
+
     static Reply transfer(long sender, long recipient, long amount) throws Exception {
         return transfer(sender, recipient, amount, UUID.randomUUID());
     }
@@ -96,7 +101,11 @@ class WalletClient {
     }
 
     private static Reply send(HttpRequest.Builder request) throws Exception {
-        var response = HTTP.send(request.timeout(Duration.ofSeconds(15)).build(),
+        return send(HTTP, request);
+    }
+
+    static Reply send(HttpClient client, HttpRequest.Builder request) throws Exception {
+        var response = client.send(request.timeout(Duration.ofSeconds(15)).build(),
                 HttpResponse.BodyHandlers.ofString());
         return new Reply(response.statusCode(), JSON.readTree(response.body()));
     }

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" role="img" aria-labelledby="title desc">
+<title id="title">P2P Wallet — архитектура и потоки данных</title>
+<desc id="desc">API фиксирует перевод в Galera и читает историю с фолловеров. Relay сохраняет событие в PostgreSQL и публикует в Kafka. Worker записывает уведомление в собственную PostgreSQL.</desc>
+<defs>
+<style>text{font-family:Arial,sans-serif;fill:#152840;font-size:21px}.h{font-weight:700;font-size:27px}.s{font-size:19px;fill:#435673}.b{font-weight:bold;fill:#1d51bd}.g{font-weight:bold;fill:#006957}.m{font-size:18px;font-weight:700;letter-spacing:1.1px;fill:#48607a}</style>
+<marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#245acc"/></marker>
+<marker id="g" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#087866"/></marker>
+<marker id="s" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#536a84"/></marker>
+</defs>
+<rect width="1600" height="960" fill="#fff"/>
+<text x="50" y="62" style="font-size:39px;font-weight:700">P2P Wallet</text>
+<text x="290" y="60" text-anchor="start" class="h">Архитектура и потоки данных</text>
+<text x="1550" y="57" text-anchor="end" class="m">JAVA 17   /   SPRING BOOT   /   DOCKER COMPOSE</text>
+<rect x="50" y="174" width="242" height="160" rx="18" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="171" y="220" text-anchor="middle" class="h">Клиент</text>
+<text x="171" y="263" text-anchor="middle" class="">Веб-кошелёк</text>
+<text x="171" y="297" text-anchor="middle" class="s">Swagger UI</text>
+<path d="M296 253H475" fill="none" stroke="#245acc" stroke-width="3"  marker-start="url(#b)" marker-end="url(#b)"/>
+<text x="385" y="211" text-anchor="middle" class="b">HTTP / JSON</text>
+<text x="385" y="237" text-anchor="middle" class="s">Сессия + UUID</text>
+<text x="385" y="287" text-anchor="middle" class="s">Квитанция</text>
+<rect x="480" y="121" width="330" height="337" rx="18" fill="#eef4ff" stroke="#b9d0fb" stroke-width="2"/>
+<text x="645" y="168" text-anchor="middle" class="h">Wallet API</text>
+<text x="645" y="211" text-anchor="middle" class="">Вход и регистрация</text>
+<text x="645" y="246" text-anchor="middle" class="">Баланс и переводы</text>
+<text x="645" y="281" text-anchor="middle" class="">История операций</text>
+<rect x="501" y="315" width="288" height="119" rx="12" fill="#fff" stroke="#b9d0fb" stroke-width="2"/>
+<text x="645" y="356" text-anchor="middle" class="b">OutboxDispatcher</text>
+<text x="645" y="387" text-anchor="middle" class="s">Читает outbox после</text>
+<text x="645" y="411" text-anchor="middle" class="s">фиксации перевода</text>
+<path d="M814 220H1022" fill="none" stroke="#245acc" stroke-width="3"  marker-start="url(#b)" marker-end="url(#b)"/>
+<text x="918" y="173" text-anchor="middle" class="b">SQL · лидеры</text>
+<text x="918" y="201" text-anchor="middle" class="s">Запись и баланс</text>
+<path d="M814 360H1022" fill="none" stroke="#536a84" stroke-width="3" stroke-dasharray="8 6" marker-start="url(#s)" marker-end="url(#s)"/>
+<text x="918" y="314" text-anchor="middle" class="s">SQL · реплики</text>
+<text x="918" y="342" text-anchor="middle" class="s">Чтение истории</text>
+<rect x="1027" y="105" width="523" height="379" rx="18" fill="#f6f8fc" stroke="#cad7e6" stroke-width="2"/>
+<text x="1289" y="146" text-anchor="middle" class="h">MariaDB 11.4  /  wallet</text>
+<text x="1155" y="188" text-anchor="middle" class="b">Galera · запись</text>
+<text x="1427" y="188" text-anchor="middle" class="s">Только чтение</text>
+<rect x="1058" y="207" width="192" height="47" rx="9" fill="#e3edff" stroke="#bfd1fa" stroke-width="2"/>
+<rect x="1333" y="207" width="192" height="47" rx="9" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="1154" y="238" text-anchor="middle" class="b">leader1</text>
+<text x="1429" y="238" text-anchor="middle" class="">follower1</text>
+<path d="M1253 230h75" fill="none" stroke="#536a84" stroke-width="3"   marker-end="url(#s)"/>
+<text x="1287" y="214" text-anchor="middle" class="s">binlog</text>
+<rect x="1058" y="269" width="192" height="47" rx="9" fill="#e3edff" stroke="#bfd1fa" stroke-width="2"/>
+<rect x="1333" y="269" width="192" height="47" rx="9" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="1154" y="300" text-anchor="middle" class="b">leader2</text>
+<text x="1429" y="300" text-anchor="middle" class="">follower2</text>
+<path d="M1253 292h75" fill="none" stroke="#536a84" stroke-width="3"   marker-end="url(#s)"/>
+<text x="1287" y="276" text-anchor="middle" class="s">binlog</text>
+<rect x="1058" y="331" width="192" height="47" rx="9" fill="#e3edff" stroke="#bfd1fa" stroke-width="2"/>
+<rect x="1333" y="331" width="192" height="47" rx="9" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="1154" y="362" text-anchor="middle" class="b">leader3</text>
+<text x="1429" y="362" text-anchor="middle" class="">follower3</text>
+<path d="M1253 354h75" fill="none" stroke="#536a84" stroke-width="3"   marker-end="url(#s)"/>
+<text x="1287" y="338" text-anchor="middle" class="s">binlog</text>
+<text x="1288" y="413" text-anchor="middle" class="s">Три лидера обмениваются изменениями.</text>
+<text x="1288" y="445" text-anchor="middle" class="s">У каждого своя асинхронная реплика.</text>
+<path d="M561 459V524H216V607" fill="none" stroke="#087866" stroke-width="3"   marker-end="url(#g)"/>
+<text x="386" y="504" text-anchor="middle" class="g">HTTP POST /deliveries</text>
+<text x="386" y="560" text-anchor="middle" class="s">JSON · Protobuf в Base64</text>
+<path d="M735 462V539H1384V607" fill="none" stroke="#536a84" stroke-width="3" stroke-dasharray="8 6" marker-start="url(#s)" marker-end="url(#s)"/>
+<text x="1062" y="521" text-anchor="middle" class="s">HTTP GET /notifications/{id}</text>
+<text x="1062" y="575" text-anchor="middle" class="s">Запрос статуса из приложения</text>
+<rect x="50" y="612" width="332" height="148" rx="18" fill="#ecfaf5" stroke="#b5e2d5" stroke-width="2"/>
+<text x="216" y="654" text-anchor="middle" class="h">Relay</text>
+<text x="216" y="695" text-anchor="middle" class="">Приём и публикация</text>
+<text x="216" y="730" text-anchor="middle" class="s">Дедупликация по UUID</text>
+<rect x="1218" y="612" width="332" height="148" rx="18" fill="#ecfaf5" stroke="#b5e2d5" stroke-width="2"/>
+<text x="1384" y="654" text-anchor="middle" class="h">Worker</text>
+<text x="1384" y="695" text-anchor="middle" class="">Уведомление</text>
+<text x="1384" y="730" text-anchor="middle" class="s">Флаг needs_review</text>
+<rect x="572" y="612" width="456" height="300" rx="18" fill="#f6f8fc" stroke="#cad7e6" stroke-width="2"/>
+<text x="800" y="654" text-anchor="middle" class="h">Kafka  /  transfers.v1</text>
+<text x="800" y="692" text-anchor="middle" class="s">3 брокера и контроллера KRaft</text>
+<rect x="601" y="724" width="57" height="53" rx="8" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="629" y="758" text-anchor="middle" class="g">P0</text>
+<rect x="669" y="724" width="57" height="53" rx="8" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="697" y="758" text-anchor="middle" class="g">P1</text>
+<rect x="737" y="724" width="57" height="53" rx="8" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="765" y="758" text-anchor="middle" class="g">P2</text>
+<rect x="805" y="724" width="57" height="53" rx="8" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="833" y="758" text-anchor="middle" class="g">P3</text>
+<rect x="873" y="724" width="57" height="53" rx="8" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="901" y="758" text-anchor="middle" class="g">P4</text>
+<rect x="941" y="724" width="57" height="53" rx="8" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="969" y="758" text-anchor="middle" class="g">P5</text>
+<text x="800" y="821" text-anchor="middle" class="">6 партиций · по 3 копии</text>
+<text x="800" y="862" text-anchor="middle" class="s">acks=all · min.insync.replicas=2</text>
+<path d="M385 693H567" fill="none" stroke="#087866" stroke-width="3"   marker-end="url(#g)"/>
+<text x="476" y="672" text-anchor="middle" class="g">Protobuf</text>
+<text x="476" y="729" text-anchor="middle" class="s">Ключ sender_id</text>
+<path d="M1030 693H1212" fill="none" stroke="#087866" stroke-width="3"   marker-end="url(#g)"/>
+<text x="1122" y="672" text-anchor="middle" class="g">Protobuf</text>
+<text x="1122" y="729" text-anchor="middle" class="s">Потребитель</text>
+<path d="M216 765V815" fill="none" stroke="#087866" stroke-width="3"  marker-start="url(#g)" marker-end="url(#g)"/>
+<text x="266" y="798" text-anchor="middle" class="g">SQL</text>
+<rect x="50" y="820" width="332" height="92" rx="18" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="216" y="858" text-anchor="middle" class="g">PostgreSQL 17 · relay</text>
+<text x="216" y="890" text-anchor="middle" class="">deliveries</text>
+<path d="M1384 765V815" fill="none" stroke="#087866" stroke-width="3"  marker-start="url(#g)" marker-end="url(#g)"/>
+<text x="1434" y="798" text-anchor="middle" class="g">SQL</text>
+<rect x="1218" y="820" width="332" height="92" rx="18" fill="#fff" stroke="#cad7e6" stroke-width="2"/>
+<text x="1384" y="858" text-anchor="middle" class="g">PostgreSQL 17 · worker</text>
+<text x="1384" y="890" text-anchor="middle" class="">notifications</text>
+</svg>

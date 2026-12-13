@@ -2,6 +2,7 @@ package kz.highload.checks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -11,6 +12,12 @@ public class WalletChecks {
     public static void main(String[] args) throws Exception {
         String command = args.length == 0 ? "scenarios" : args[0];
         switch (command) {
+            case "auth" -> { AuthChecks.run(); return; }
+            case "defense" -> { DemoChecks.defense(UUID.fromString(args[1])); return; }
+            case "replica-lag" -> { DemoChecks.lag(UUID.fromString(args[1])); return; }
+            case "replica-caught-up" -> { DemoChecks.caughtUp(UUID.fromString(args[1])); return; }
+            case "kafka-pending" -> { DemoChecks.pending(UUID.fromString(args[1])); return; }
+            case "kafka-delivered" -> { DemoChecks.delivered(UUID.fromString(args[1])); return; }
             case "migrate" -> LegacyImport.run();
             case "consistency" -> {
                 Consistency.races();
@@ -20,7 +27,7 @@ public class WalletChecks {
             case "scenarios" -> Scenarios.run();
             case "load" -> Load.run(args.length > 1 ? Integer.parseInt(args[1]) : 500,
                                     args.length > 2 ? Integer.parseInt(args[2]) : 24);
-            default -> throw new IllegalArgumentException("Expected migrate, consistency, audit, scenarios or load [count] [concurrency]");
+            default -> throw new IllegalArgumentException("Unknown checks command: " + command + ". See make help");
         }
         Database.verifyLedger();
     }
@@ -50,7 +57,11 @@ public class WalletChecks {
     }
 
     static <T> T await(Callable<T> read, Predicate<T> ready) throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120);
+        return await(120, read, ready);
+    }
+
+    static <T> T await(int seconds, Callable<T> read, Predicate<T> ready) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
         do {
             T result = read.call();
             if (ready.test(result)) {
