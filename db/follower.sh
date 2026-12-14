@@ -13,6 +13,19 @@ until local_sql -e 'SELECT 1' >/dev/null 2>&1; do
     sleep 1
 done
 
+# After Galera SST the source may have replaced its binary logs.
+# Wait for the initial connection before deciding whether a new snapshot is needed.
+for attempt in {1..30}; do
+    status=$(mariadb -h127.0.0.1 -uroot -p"$MARIADB_ROOT_PASSWORD" -e 'SHOW SLAVE STATUS\G')
+    [[ -n "$status" ]] || break
+    if grep -Eq 'Last_IO_Errno: 1236$' <<<"$status"; then
+        echo "Lost binlog position on $SOURCE, rebuilding read replica"
+        local_sql -e 'STOP SLAVE; RESET SLAVE ALL;'
+        break
+    fi
+    grep -q 'Slave_IO_Running: Yes' <<<"$status" && break
+    sleep 1
+done
 if [ -z "$(local_sql -e 'SHOW SLAVE STATUS')" ]; then
     peer=(-h"$SOURCE" -ureplicator -preplica_demo)
     mariadb "${peer[@]}" --quick --raw -NB wallet < /snapshot.sql > /tmp/snapshot
@@ -22,8 +35,10 @@ if [ -z "$(local_sql -e 'SHOW SLAVE STATUS')" ]; then
     local_sql -e "CREATE DATABASE IF NOT EXISTS wallet;
         CREATE USER IF NOT EXISTS 'history'@'%' IDENTIFIED BY 'history_demo';
         GRANT SELECT ON wallet.* TO 'history'@'%';"
-    # This branch runs only on an unconfigured, disposable read replica.
-    mariadb-dump "${peer[@]}" --no-data --skip-lock-tables --skip-triggers --no-tablespaces wallet | local_sql wallet
+    # Replace only the local read replica after validating snapshot coordinates.
+    # Create referenced tables first, including when upgrading an older replica.
+    mariadb-dump "${peer[@]}" --no-data --skip-lock-tables --skip-triggers --no-tablespaces wallet \
+        accounts wallet_users user_accounts transfers transfer_reversals ledger_entries outbox | local_sql wallet
     {
         echo 'START TRANSACTION;'
         tail -n +3 /tmp/snapshot

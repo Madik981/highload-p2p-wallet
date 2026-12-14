@@ -64,6 +64,7 @@ services:
       MARIADB_ROOT_PASSWORD: galera_demo
     volumes:
       - leader1:/var/lib/mysql
+      - recovery:/recovery
       - ./db/galera.sh:/galera.sh:ro
       - ./db/wallet.sql:/docker-entrypoint-initdb.d/wallet.sql:ro
   leader2:
@@ -73,6 +74,7 @@ services:
       MARIADB_ROOT_PASSWORD: galera_demo
     volumes:
       - leader2:/var/lib/mysql
+      - recovery:/recovery
       - ./db/galera.sh:/galera.sh:ro
   leader3:
     <<: *galera
@@ -81,6 +83,7 @@ services:
       MARIADB_ROOT_PASSWORD: galera_demo
     volumes:
       - leader3:/var/lib/mysql
+      - recovery:/recovery
       - ./db/galera.sh:/galera.sh:ro
   wallet-schema:
     image: mariadb:11.4
@@ -231,6 +234,7 @@ services:
       context: .
       args: {SERVICE: checks}
 volumes:
+  recovery:
   primary:
   follower1:
   follower2:
