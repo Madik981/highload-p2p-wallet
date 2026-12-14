@@ -48,20 +48,7 @@
   </header>
 
   <main class="wrap" hidden>
-    <div class="wallet">
-      <section class="panel accounts">
-        <label for="source">Мои счета</label>
-        <select id="source" aria-label="Счёт для операций"></select>
-        <details id="open-account">
-          <summary>Открыть счёт</summary>
-          <form id="create-account">
-            <label for="account-name">Название счёта</label>
-            <input id="account-name" placeholder="Например, Накопления" maxlength="60" required>
-            <button class="primary" id="create">Открыть</button>
-          </form>
-        </details>
-        <p id="accounts-error" class="error" role="alert"></p>
-      </section>
+    <div class="wallet panel">
       <section class="balance">
         <h2>Баланс
           <button type="button" id="visibility" aria-label="Скрыть баланс">
@@ -71,27 +58,61 @@
         <strong id="balance" aria-live="polite">…</strong>
         <button type="button" id="retry-balance" hidden>Повторить</button>
         <button id="fund" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Пополнить</button>
-        <div class="cards" aria-hidden="true"><i></i></div>
+        <svg class="cards" viewBox="0 0 220 210" aria-hidden="true">
+          <g transform="translate(4 92) rotate(-28)">
+            <rect width="192" height="125" rx="16" fill="#123db9"/>
+            <rect y="21" width="192" height="23" fill="#0f3096"/>
+          </g>
+          <g transform="translate(20 103) rotate(-13)">
+            <rect width="192" height="125" rx="16" fill="#91b5ff"/>
+            <rect x="20" y="22" width="32" height="25" rx="6" fill="#fff"/>
+            <path d="M20 34h8m16 0h8M31 22v6l-3 3v7l3 3v6m10-25v6l3 3v7l-3 3v6" stroke="#91b5ff" stroke-width="1.5"/>
+            <path d="M64 30q3 4 0 8m5-12q6 8 0 16m5-20q9 12 0 24" stroke="#fff" stroke-width="2.5"/>
+            <path d="M22 86h57m-57 13h31" stroke="#dceaff" stroke-width="6"/>
+          </g>
+        </svg>
       </section>
-      <form id="transfer" class="panel" novalidate>
-        <h2>Новый перевод</h2>
-        <label for="sender">Со счёта</label>
-        <select id="sender" required></select>
-        <label for="recipient">Получатель</label>
-        <input id="recipient" list="own-recipients" inputmode="numeric" placeholder="Номер счёта" maxlength="15" autocomplete="off" required>
-        <datalist id="own-recipients"></datalist>
-        <label for="amount">Сумма</label>
-        <div class="money">
-          <input id="amount" type="text" inputmode="decimal" placeholder="0,00" maxlength="16"
-                 autocomplete="off" aria-label="Сумма в тенге" required>
-          <span>₸</span>
+      <div class="accounts">
+        <div class="account-picker">
+          <label for="source">Мои счета</label>
+          <div class="select-field">
+            <select id="source" aria-label="Счёт для операций"></select>
+            <svg aria-hidden="true"><use href="#down"/></svg>
+          </div>
         </div>
-        <p id="error" class="error" role="alert"></p>
-        <button class="primary" type="submit" id="submit">
-          <span>Перевести</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+        <button id="open-account" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Открыть счёт
         </button>
-      </form>
+      </div>
+      <p id="accounts-error" class="error" role="alert"></p>
     </div>
+    <form id="transfer" class="panel" novalidate>
+      <h2>Новый перевод</h2>
+      <label for="sender">Со счёта</label>
+      <div class="select-field">
+        <select id="sender" required></select>
+        <svg aria-hidden="true"><use href="#down"/></svg>
+      </div>
+      <div class="transfer-fields">
+        <div>
+          <label for="recipient">Получатель</label>
+          <input id="recipient" list="own-recipients" inputmode="numeric" placeholder="Номер счёта" maxlength="15" autocomplete="off" required>
+          <datalist id="own-recipients"></datalist>
+        </div>
+        <div>
+          <label for="amount">Сумма</label>
+          <div class="money">
+            <input id="amount" type="text" inputmode="decimal" placeholder="0,00" maxlength="16"
+                   autocomplete="off" aria-label="Сумма в тенге" required>
+            <span>₸</span>
+          </div>
+        </div>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+      <button class="primary" type="submit" id="submit">
+        <span>Перевести</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+      </button>
+    </form>
 
     <section class="panel history">
       <div class="heading">
@@ -109,11 +130,25 @@
   <template id="entry">
     <button class="entry" type="button">
       <span class="direction"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
-      <span class="info"><b></b><time></time></span>
+      <b></b>
+      <time></time>
       <strong></strong>
       <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
     </button>
   </template>
+
+  <dialog id="account-dialog" aria-labelledby="account-title">
+    <form id="create-account">
+      <div class="heading">
+        <h2 id="account-title">Открыть счёт</h2>
+        <button type="button" id="cancel-account" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <label for="account-name">Название счёта</label>
+      <input id="account-name" placeholder="Например, Накопления" maxlength="60" pattern=".*\S.*" required>
+      <p id="create-error" class="error" role="alert"></p>
+      <button class="primary" id="create">Открыть</button>
+    </form>
+  </dialog>
 
   <dialog id="funding" aria-labelledby="fund-title">
     <form id="deposit" novalidate>

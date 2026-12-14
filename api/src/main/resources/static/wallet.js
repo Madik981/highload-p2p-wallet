@@ -243,6 +243,11 @@ function parseAmount(input) {
   return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
 }
 
+const accountDialog = $('account-dialog');
+$('open-account').onclick = () => accountDialog.showModal();
+$('cancel-account').onclick = () => accountDialog.close();
+accountDialog.oncancel = event => { if (busy) event.preventDefault(); };
+
 const funding = $('funding');
 const depositAmount = $('deposit-amount');
 let storageKey;
@@ -259,7 +264,8 @@ funding.oncancel = event => { if (busy) event.preventDefault(); };
 function setFormState(sending) {
   busy = sending;
   $('source').disabled = busy || Boolean(pending);
-  $('create').disabled = busy || Boolean(pending);
+  $('cancel-account').disabled = busy;
+  $('open-account').disabled = $('create').disabled = busy || Boolean(pending);
   const deposit = pending?.deposit;
   sender.disabled = recipient.disabled = amount.disabled = depositAmount.disabled = Boolean(pending);
   for (const preset of document.querySelectorAll('.presets button')) preset.disabled = Boolean(pending);
@@ -352,6 +358,7 @@ async function startWallet() {
     ownAccounts.add(account.id);
     const label = account.name + ' · №' + account.id;
     $('source').add(new Option(label, account.id, false, account.id === accountId));
+    if (account.id === accountId) $('source').title = label;
     sender.add(new Option(label, account.id, false, account.id === accountId));
   }
   $('number').textContent = accountName(accountId);
@@ -360,10 +367,10 @@ async function startWallet() {
   pending = JSON.parse(sessionStorage.getItem(storageKey));
 
   const opening = JSON.parse(sessionStorage.getItem(openingKey));
-  if (opening) {
-    $('open-account').open = true;
+  if (opening && !pending) {
+    accountDialog.showModal();
     $('account-name').value = opening.name;
-    $('accounts-error').textContent = 'Повторите запрос, чтобы получить номер счёта.';
+    $('create-error').textContent = 'Повторите запрос, чтобы получить номер счёта.';
   }
   $('create-account').onsubmit = async event => {
     event.preventDefault();
@@ -382,7 +389,7 @@ async function startWallet() {
       sessionStorage.removeItem(openingKey);
       selectAccount(account.id);
     } catch {
-      $('accounts-error').textContent = 'Не удалось подтвердить открытие счёта. Повторите запрос.';
+      $('create-error').textContent = 'Не удалось подтвердить открытие счёта. Повторите запрос.';
       $('account-name').disabled = false;
       setFormState(false);
     }
@@ -409,6 +416,6 @@ if (user) {
     await startWallet();
   } catch {
     $('accounts-error').textContent = 'Не удалось загрузить счета. Обновите страницу.';
-    $('source').disabled = $('create').disabled = $('submit').disabled = $('fund').disabled = true;
+    $('source').disabled = $('open-account').disabled = $('submit').disabled = $('fund').disabled = true;
   }
 }
