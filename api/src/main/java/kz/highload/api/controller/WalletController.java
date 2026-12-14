@@ -153,7 +153,7 @@ public class WalletController {
     public ResponseEntity<?> notification(@PathVariable UUID transferId, @RequestAttribute("owner") long owner) {
         var notification = service.notification(transferId, owner);
         if (notification.isEmpty()) {
-            return ResponseEntity.accepted().body(Map.of("status", "pending"));
+            return ResponseEntity.accepted().body(Map.of("status", "pending", "review_status", "PENDING"));
         }
         return ResponseEntity.ok(notification.get());
     }

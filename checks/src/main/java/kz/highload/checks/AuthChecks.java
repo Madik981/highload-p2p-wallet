@@ -61,8 +61,37 @@ class AuthChecks {
         request("/auth/login", 200, credentials, null);
         check(request(account, 200, null, null).required("balance_minor").asLong() == 12_525, "Credit mismatch");
         verifyMultipleAccounts(id);
+        verifyReviews();
         request("/auth/logout", 204, Map.of(), null);
         System.out.println("PASS registration, ownership, top-up limits, replay, logout and login");
+    }
+
+    private void verifyReviews() throws Exception {
+        long from = request("/accounts", 201, Map.of("name", "Review"), UUID.randomUUID()).required("id").asLong();
+        var path = "/accounts/" + from + "/top-ups";
+        var large = request(path, 201, Map.of("amount_minor", 2_000_000), UUID.randomUUID());
+        var ids = new UUID[5];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = UUID.randomUUID();
+            var body = Map.of("sender_id", from, "recipient_id", 5, "amount_minor", i == 0 ? 1_500_000 : 1);
+            request("/transfers", 201, body, ids[i]);
+            if (i == 0) request("/transfers", 200, body, ids[i]);
+        }
+        expectReview(UUID.fromString(large.required("id").asText()), null);
+        for (int i = 0; i < ids.length; i++) {
+            expectReview(ids[i], i == 4 ? "HIGH_FREQUENCY" : null);
+        }
+        check(balance(from) == 499_996, "Review or retry changed the balance");
+        System.out.println("PASS large transfer accepted, fifth transfer flagged, retry ignored and balance correct");
+    }
+
+    private void expectReview(UUID id, String reason) throws Exception {
+        var query = HttpRequest.newBuilder(URI.create(WalletClient.BASE + "/transfers/" + id + "/notification"));
+        var result = await(45, () -> WalletClient.send(client, query),
+                r -> r.status() == 200 && r.body().hasNonNull("reviewed_at")).body();
+        check(result.required("review_status").asText().equals(reason == null ? "PASSED" : "SUSPICIOUS")
+                && result.required("needs_review").asBoolean() == (reason != null)
+                && java.util.Objects.equals(reason, result.path("review_reason").asText(null)), "Review " + result);
     }
 
     private void verifyMultipleAccounts(long main) throws Exception {
@@ -103,7 +132,10 @@ class AuthChecks {
     private void verifyReversals(long main, long savings, UUID internal, AuthChecks other,
                                  long destination, UUID external) throws Exception {
         new AuthChecks().reverse(external, 1).expect(401);
-        reverse(external, 1).expect(404);
+        for (int leader = 1; leader <= 3; leader++) {
+            reverse(external, leader).expect(404);
+        }
+        check(balance(savings) == 2100 && other.balance(destination) == 500, "Sender reversed an outgoing transfer");
         other.reverse(UUID.randomUUID(), 1).expect(404);
 
         other.request("/transfers", 201, Map.of("sender_id", destination, "recipient_id", savings,
@@ -124,6 +156,7 @@ class AuthChecks {
                 && reversal.required("recipient_id").asLong() == savings
                 && reversal.required("amount_minor").asLong() == 500, "Incorrect reversal receipt");
         UUID reversalId = UUID.fromString(reversal.required("id").asText());
+        reverse(external, 1).expect(404);
         reverse(reversalId, 1).expect(422);
         check(other.reverse(external, 3).expect(200).equals(reversal), "Replay after refund depleted the account");
 

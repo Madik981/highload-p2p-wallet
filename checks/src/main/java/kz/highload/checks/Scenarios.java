@@ -64,19 +64,20 @@ class Scenarios {
         var winner = results.stream().filter(r -> r.status() == 201).findFirst().orElseThrow().body();
         transfer(winner.get("recipient_id").asLong(), 63, amount).expect(201);
         var notice = notification(winner.get("id").asText());
-        check(notice.get("needs_review").asBoolean() == (amount >= 1_000_000), "Incorrect review flag");
+        check(notice.required("amount_minor").asLong() == amount, "Incorrect notification amount");
         check(get("/accounts/63").expect(200).get("balance_minor").asLong() == available, "Refund mismatch");
-        System.out.println("PASS competing debits, refund and review threshold");
+        System.out.println("PASS competing debits, refund and notification amount");
     }
 
     private static JsonNode notification(String id) throws Exception {
-        return await(() -> get("/transfers/" + id + "/notification"), r -> r.status() == 200).body();
+        return await(() -> get("/transfers/" + id + "/notification"),
+                r -> r.status() == 200 && r.body().hasNonNull("reviewed_at")).body();
     }
 
     private static String verifyRedelivery(UUID id) throws Exception {
         var original = notification(id.toString());
-        check(original.get("recipient_id").asLong() == 2 && original.get("amount_minor").asLong() == 7
-                && !original.get("needs_review").asBoolean(), "Incorrect notification");
+        check(original.get("recipient_id").asLong() == 2 && original.get("amount_minor").asLong() == 7,
+                "Incorrect notification");
         int partition = original.get("partition_id").asInt();
         long duplicateOffset;
         Map<String, Object> settings = Map.of("bootstrap.servers", System.getenv("KAFKA_BOOTSTRAP_SERVERS"),

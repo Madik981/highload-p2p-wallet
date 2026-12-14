@@ -16,9 +16,16 @@
 |---|---|---|
 | [api](../../api/src/main/java/kz/highload/api) | `kz.highload.api` | REST, деректерді тексеру, шот қалдығы, аударым және тарих. Spring JDBC үш лидер мен үш фолловердің қосылым пулдары арқылы SQL сұрауларын орындайды |
 | [relay](../../relay/src/main/java/kz/highload/relay) | `kz.highload.relay` | API оқиғаларын HTTP арқылы қабылдайды, өз PostgreSQL базасына сақтайды және Kafka-ға жариялайды |
-| [worker](../../worker/src/main/java/kz/highload/worker) | `kz.highload.worker` | Spring Kafka арқылы оқиғаларды оқып, хабарландыруларды сақтайды және ірі аударымдарды белгілейді |
+| [worker](../../worker/src/main/java/kz/highload/worker) | `kz.highload.worker` | Spring Kafka арқылы оқиғаларды оқып, хабарландыруларды сақтайды және аударым жиілігін тексереді |
 | [contracts](../../contracts/src/main/proto) | `kz.highload.contracts` | Maven бір схемадан API мен worker үшін Protobuf кластарын жасайды |
 | [checks](../../checks/src/main/java/kz/highload/checks) | `kz.highload.checks` | Интеграциялық сценарийлерді орындап, жүктемені өлшейтін бөлек Java бағдарламасы |
+
+**Ескі стендті жаңарту.** `worker-db` томы автоматты тексеру қосылғанға дейін жасалса, құрастыру алдында мына командаларды бір рет орындаңыз. Бос томмен алғаш іске қосқанда схема автоматты түрде қолданылады.
+
+```sh
+docker compose up -d --wait worker-db
+docker compose exec -T worker-db psql -U postgres -d worker -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/schema.sql
+```
 
 ## Docker арқылы іске қосу
 

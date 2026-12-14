@@ -67,7 +67,7 @@ defense: build-checks
 	$(COMPOSE) exec -T leader1 $(WALLET) -e "SELECT transfer_id, dispatched_at, LOWER(HEX(payload)) AS protobuf FROM outbox WHERE transfer_id='$$key';"
 	$(COMPOSE) exec -T relay-db psql -U postgres -d relay -c "SELECT transfer_id, published_at, encode(payload,'hex') AS protobuf FROM deliveries WHERE transfer_id='$$key'"
 	echo 'Worker: consumed partition, offset and result'
-	$(COMPOSE) exec -T worker-db psql -U postgres -d worker -c "SELECT transfer_id, recipient_id, amount_minor, needs_review, partition_id, kafka_offset FROM notifications WHERE transfer_id='$$key'"
+	$(COMPOSE) exec -T worker-db psql -U postgres -d worker -c "SELECT transfer_id, recipient_id, amount_minor, needs_review, review_reason, reviewed_at, partition_id, kafka_offset FROM notifications WHERE transfer_id='$$key'"
 
 # Use one shell per recipe so the cleanup trap survives failed checks.
 replication: build-checks

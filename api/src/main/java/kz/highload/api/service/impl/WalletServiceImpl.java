@@ -167,7 +167,8 @@ public class WalletServiceImpl implements WalletService {
         transfers.appendEntries(key, request);
         var event = TransferPosted.newBuilder()
                 .setTransferId(key.toString()).setSenderId(sender)
-                .setRecipientId(recipient).setAmountMinor(amount).build();
+                .setRecipientId(recipient).setAmountMinor(amount)
+                .setOccurredAtMs(receipt.createdAt().toInstant().toEpochMilli()).build();
         transfers.enqueue(key, sender, event.toByteArray());
         return new TransferResult(receipt, true);
     }

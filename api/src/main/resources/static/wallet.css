@@ -188,6 +188,21 @@ dialog::backdrop { background: rgb(10 20 40 / 32%); }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 14px 10px; font-size: 15px; }
 dt, .reference { color: var(--muted); }
 dd { text-align: right; font-weight: 500; }
+#review { padding-top: 4px; }
+#review-status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  line-height: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue);
+  background: #edf2ff;
+}
+#flag[data-state="PASSED"] #review-status { color: #066544; background: #e4f8ef; }
+#flag[data-state="SUSPICIOUS"] #review-status { color: #a42936; background: #fff0f1; }
+#flag[data-state="DELAYED"] #review-status { color: #795317; background: #fff5dc; }
+#review-reason { display: block; margin-top: 6px; color: #586275; line-height: 1.4; }
 #reverse-form { margin-top: 18px; }
 #reverse-summary { line-height: 1.5; }
 #cancel-reverse { width: 100%; min-height: 42px; color: var(--muted); }

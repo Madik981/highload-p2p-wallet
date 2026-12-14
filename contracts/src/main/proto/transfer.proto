@@ -9,4 +9,6 @@ message TransferPosted {
   int64 sender_id = 2;
   int64 recipient_id = 3;
   int64 amount_minor = 4;
+  // Absent on v1 events written before automatic review.
+  int64 occurred_at_ms = 5;
 }

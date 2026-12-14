@@ -182,7 +182,11 @@
       <dt>Получатель</dt><dd id="to"></dd>
       <dt>Дата</dt><dd id="date"></dd>
       <dt>Уведомление</dt><dd id="notice" role="status"></dd>
-      <dt id="review" hidden>Проверка</dt><dd id="flag" hidden>Требуется</dd>
+      <dt id="review" hidden>Проверка</dt>
+      <dd id="flag" hidden role="status">
+        <span id="review-status"></span>
+        <small id="review-reason" hidden></small>
+      </dd>
     </dl>
     <div class="reference">ID перевода<code id="reference"></code></div>
     <div class="reference" id="related-transfer" hidden><span id="related-label"></span><code id="related-id"></code></div>

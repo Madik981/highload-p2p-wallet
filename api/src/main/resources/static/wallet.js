@@ -149,7 +149,10 @@ function showDetails(item, fresh) {
   $('related-transfer').hidden = !returned && !reversal;
   $('related-label').textContent = returned ? 'ID возврата' : 'ID исходного перевода';
   $('related-id').textContent = returned || reversal || '';
-  reverseButton.hidden = deposit || Boolean(returned || reversal) || !ownAccounts.has(item.recipient_id);
+  // A transfer between two of our accounts is reversible only from its credit entry.
+  const canReverse = !fresh && item.delta_minor > 0 && item.recipient_id === accountId
+    && !deposit && !returned && !reversal;
+  reverseButton.hidden = !canReverse;
   const repeat = $('repeat');
   repeat.hidden = deposit || Boolean(reversal) || !ownAccounts.has(item.sender_id)
     || (!fresh && item.delta_minor > 0);
@@ -168,6 +171,7 @@ function showDetails(item, fresh) {
   reverseForm.hidden = true;
   $('reverse-error').textContent = '';
   reverseButton.onclick = () => {
+    if (!canReverse) return;
     $('reverse-summary').textContent = 'Вернуть ' + $('total').textContent + ' со счёта №'
       + item.recipient_id + ' на счёт №' + item.sender_id + '?';
     reverseButton.hidden = true;
@@ -176,7 +180,14 @@ function showDetails(item, fresh) {
   };
   reverseForm.onsubmit = event => {
     event.preventDefault();
-    reverseTransfer(id);
+    if (canReverse) reverseTransfer(id);
+  };
+  $('cancel-reverse').onclick = () => {
+    if (!canReverse) return;
+    reverseForm.hidden = true;
+    $('reverse-error').textContent = '';
+    reverseButton.hidden = false;
+    reverseButton.focus();
   };
   $('review').hidden = $('flag').hidden = true;
   if (!dialog.open) dialog.showModal();
@@ -185,12 +196,6 @@ function showDetails(item, fresh) {
 $('dismiss').onclick = () => dialog.close();
 dialog.onclose = () => receiptVersion++;
 dialog.oncancel = event => { if (reversing) event.preventDefault(); };
-$('cancel-reverse').onclick = () => {
-  reverseForm.hidden = true;
-  $('reverse-error').textContent = '';
-  reverseButton.hidden = false;
-  reverseButton.focus();
-};
 
 async function reverseTransfer(id) {
   if (reversing) return;
@@ -212,26 +217,51 @@ async function reverseTransfer(id) {
   }
 }
 
+function showReview(state, reason) {
+  const labels = {
+    PENDING: 'Проверяется',
+    PASSED: 'Проверка пройдена',
+    SUSPICIOUS: 'Подозрительная операция',
+    DELAYED: 'Результат задерживается'
+  };
+  const frequent = reason === 'HIGH_FREQUENCY';
+  $('review').hidden = $('flag').hidden = false;
+  $('flag').dataset.state = state;
+  $('review-status').textContent = labels[state];
+  $('review-reason').textContent = frequent ? 'Частые переводы за минуту' : '';
+  $('review-reason').hidden = !frequent;
+}
+
 async function loadNotice(id, version) {
   const notice = $('notice');
   notice.textContent = 'Ожидается';
   notice.className = '';
-  for (let i = 0; i < 12 && version === receiptVersion; i++) {
+  const started = Date.now();
+  let delivered = false;
+  let pendingReview = false;
+  for (let i = 0; version === receiptVersion; i++) {
     try {
       const result = await request('/transfers/' + id + '/notification');
       if (version !== receiptVersion) return;
+      pendingReview = result.review_status === 'PENDING';
       if (result.transfer_id === id) {
+        delivered = true;
         notice.textContent = 'Доставлено';
         notice.className = 'delivered';
-        $('review').hidden = $('flag').hidden = !result.needs_review;
-        return;
+        if (result.review_status === 'PASSED' || result.review_status === 'SUSPICIOUS') {
+          showReview(result.review_status, result.review_reason);
+          return;
+        }
+      } else if (!delivered) {
+        notice.textContent = 'Ожидается';
       }
-      notice.textContent = 'Ожидается';
     } catch {
       if (version !== receiptVersion) return;
-      notice.textContent = 'Статус недоступен';
+      if (!delivered) notice.textContent = 'Статус недоступен';
     }
-    await pause(i < 3 ? 1000 : 4000);
+    const delayed = Date.now() - started >= 15000;
+    if (pendingReview) showReview(delayed ? 'DELAYED' : 'PENDING');
+    await pause(delayed ? 10000 : i < 4 ? 500 : 2000);
   }
 }
 

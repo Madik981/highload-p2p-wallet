@@ -16,9 +16,16 @@
 |---|---|---|
 | [api](api/src/main/java/kz/highload/api) | `kz.highload.api` | REST, валидация, балансы, перевод и история. Spring JDBC выполняет SQL через пулы трёх лидеров и трёх фолловеров |
 | [relay](relay/src/main/java/kz/highload/relay) | `kz.highload.relay` | Принимает события API по HTTP, сохраняет в собственной PostgreSQL и публикует в Kafka |
-| [worker](worker/src/main/java/kz/highload/worker) | `kz.highload.worker` | Spring Kafka читает события, записывает уведомления и отмечает крупные переводы |
+| [worker](worker/src/main/java/kz/highload/worker) | `kz.highload.worker` | Spring Kafka читает события, записывает уведомления и проверяет частоту переводов |
 | [contracts](contracts/src/main/proto) | `kz.highload.contracts` | Maven генерирует классы Protobuf для API и worker из одной схемы |
 | [checks](checks/src/main/java/kz/highload/checks) | `kz.highload.checks` | Отдельная Java-программа для интеграционных сценариев и измерения нагрузки |
+
+**Обновление старого стенда.** Если том `worker-db` создан до добавления автоматической проверки, один раз выполните команды ниже перед сборкой. При первом запуске с пустым томом схема применяется автоматически.
+
+```sh
+docker compose up -d --wait worker-db
+docker compose exec -T worker-db psql -U postgres -d worker -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/schema.sql
+```
 
 ## Запуск в Docker
 

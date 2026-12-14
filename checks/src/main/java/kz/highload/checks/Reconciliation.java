@@ -2,6 +2,7 @@ package kz.highload.checks;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Objects;
@@ -14,7 +15,8 @@ import static kz.highload.checks.WalletChecks.check;
 /** Read-only comparison after writes stop. Independent stores have no shared snapshot. */
 class Reconciliation {
     private record Delivery(long sender, byte[] payload) {}
-    private record Notice(long recipient, long amount, boolean review, int partition, long offset) {}
+    private record Notice(long recipient, long amount, boolean review, String reason,
+                          long sender, long occurredMs, int partition, long offset) {}
 
     static void verify() throws Exception {
         try (var wallet = Database.leader(1); var relay = Database.relay(); var worker = Database.worker()) {
@@ -22,6 +24,7 @@ class Reconciliation {
             await(() -> scalar(wallet, "SELECT count(*) FROM outbox WHERE dispatched_at IS NULL"), n -> n == 0);
             await(() -> scalar(relay, "SELECT count(*) FROM deliveries WHERE published_at IS NOT NULL"), n -> n == count);
             await(() -> scalar(worker, "SELECT count(*) FROM notifications"), n -> n == count);
+            await(() -> scalar(worker, "SELECT count(*) FROM notifications WHERE reviewed_at IS NULL"), n -> n == 0);
             compareEvents(wallet, relay, worker, count);
             String cluster = clusterId(wallet);
             for (int node = 1; node <= 3; node++) {
@@ -103,12 +106,15 @@ class Reconciliation {
         try (var query = worker.createStatement(); var rows = query.executeQuery("SELECT * FROM notifications")) {
             while (rows.next()) {
                 notices.put(rows.getString("transfer_id"), new Notice(rows.getLong("recipient_id"),
-                        rows.getLong("amount_minor"), rows.getBoolean("needs_review"),
+                        rows.getLong("amount_minor"), rows.getBoolean("needs_review"), rows.getString("review_reason"),
+                        rows.getLong("sender_id"), rows.getLong("occurred_at_ms"),
                         rows.getInt("partition_id"), rows.getLong("kafka_offset")));
             }
         }
 
         var lastOffset = new HashMap<Long, Long>();
+        var recent = new ArrayDeque<Long>();
+        long previousSender = -1;
         try (var query = wallet.createStatement(); var rows = query.executeQuery("""
                 SELECT t.id, t.sender_id, t.recipient_id, t.amount_minor, o.payload
                 FROM transfers t JOIN outbox o ON o.transfer_id = t.id ORDER BY t.sender_id, o.id
@@ -123,8 +129,21 @@ class Reconciliation {
                 var delivery = deliveries.remove(id);
                 check(delivery != null && delivery.sender == sender && Arrays.equals(delivery.payload, payload), "Relay " + id);
                 var notice = notices.remove(id);
+                if (sender != previousSender) {
+                    recent.clear();
+                    previousSender = sender;
+                }
+                long time = event.getOccurredAtMs();
+                boolean frequent = false;
+                if (time > 0 && sender != 65) {
+                    while (!recent.isEmpty() && recent.peekFirst() <= time - 60_000) recent.removeFirst();
+                    frequent = recent.stream().filter(t -> t <= time).limit(4).count() == 4;
+                    recent.addLast(time);
+                }
+                String reason = frequent ? "HIGH_FREQUENCY" : null;
                 check(notice != null && notice.recipient == recipient && notice.amount == amount
-                        && notice.review == (amount >= 1_000_000), "Notification " + id);
+                        && notice.occurredMs == time && (time == 0 || notice.sender == sender)
+                        && notice.review == (reason != null) && Objects.equals(notice.reason, reason), "Notification " + id);
                 var hash = new CRC32();
                 hash.update(Long.toString(sender).getBytes(StandardCharsets.UTF_8));
                 check(notice.partition == hash.getValue() % 6, "Partition " + id);

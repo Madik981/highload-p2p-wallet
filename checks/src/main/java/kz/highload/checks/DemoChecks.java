@@ -18,11 +18,12 @@ class DemoChecks {
         check(first.expect(201).equals(retry.expect(200)) && key.toString().equals(first.body().path("id").asText()),
                 "Receipt mismatch");
         conflict.expect(409);
-        var result = await(45, () -> notice(key, 1), r -> r.status() == 200).body();
+        var result = await(45, () -> notice(key, 1), r -> r.status() == 200 && r.body().hasNonNull("reviewed_at")).body();
         check(key.toString().equals(result.required("transfer_id").asText())
                 && result.required("amount_minor").asLong() == 12525
-                && result.required("recipient_id").asLong() == 5 && !result.required("needs_review").asBoolean(),
+                && result.required("recipient_id").asLong() == 5,
                 "Wrong notification");
+        System.out.println("Review: " + result.required("review_status").asText() + " " + result.path("review_reason").asText(""));
         System.out.println("PASS receipt and notification for " + key);
     }
 
