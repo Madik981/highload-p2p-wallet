@@ -8,6 +8,8 @@
 
 ![P2P Wallet архитектурасы](architecture.png)
 
+[diagrams.net файлы](architecture.drawio)
+
 ## Жоба құрылымы
 
 Негізгі [pom.xml](../../pom.xml) бес Maven модулін біріктіреді. Java 17 және Spring Boot 3.5.13 негізіндегі үш қолданба бөлек процесс ретінде жұмыс істейді.

@@ -12,7 +12,7 @@
 |---|---|
 | Жобаның толық бастапқы коды | [Негізгі Maven жобасы](../../pom.xml), [api және веб-клиент](../../api), [relay](../../relay), [worker](../../worker), [contracts](../../contracts), [checks](../../checks) |
 | Дерекқор схемалары мен қажетті конфигурация файлдары | [wallet](../../db/wallet.sql), [профильдер мен резерв](../../db/auth.sql), [relay](../../db/relay.sql), [worker](../../db/worker.sql), [Galera](../../db/galera.sh), [репликалар](../../db/follower.sh), [деректердің бір сәттегі көшірмесі](../../db/snapshot.sql), [Compose](../../compose.yaml), [жергілікті профиль](../../compose.local.yaml), [Dockerfile](../../Dockerfile), модульдердегі `application.properties` |
-| Архитектура диаграммасы | [Көруге арналған PNG](architecture.png), [Үлкейтіп көруге арналған SVG](architecture.svg), [өңдеуге болатын Mermaid схемасы](DEFENSE.md) |
+| Архитектура диаграммасы | [Көруге арналған PNG](architecture.png), [Үлкейтіп көруге арналған SVG](architecture.svg), [Өңдеуге арналған diagrams.net файлы](architecture.drawio) |
 
 ## Жобаны қалай тексеруге болады
 

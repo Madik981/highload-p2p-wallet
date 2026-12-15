@@ -2,15 +2,15 @@
 
 [Қазақша нұсқа](kk/DEFENSE.md)
 
-[Подробный разбор по критериям](GUIDE.md) · [Сценарий показа](DEMO.md) · [Результаты](RESULTS.md) · [Схема PNG](architecture.png)
+[Подробный разбор по критериям](GUIDE.md) | [Сценарий показа](DEMO.md) | [Результаты](RESULTS.md) | [Схема PNG](architecture.png) | [Файл diagrams.net](architecture.drawio)
 
 ## Архитектура
 
 ```mermaid
 flowchart TB
     C["P2P Wallet / Swagger UI"] -->|"JSON + Idempotency-Key"| A["Spring Boot API"]
-    subgraph W["База API · wallet"]
-      subgraph G["MariaDB Galera · Multi-Leader"]
+    subgraph W["База API, wallet"]
+      subgraph G["MariaDB Galera, Multi-Leader"]
         L1[("leader1")] <-->|"write-sets"| L2[("leader2")]
         L2 <-->|"write-sets"| L3[("leader3")]
         L3 <-->|"write-sets"| L1
@@ -25,7 +25,7 @@ flowchart TB
     A -.->|"история"| F3
     A -->|"HTTP POST /deliveries"| R["Relay"]
     R <-->|"SQL"| D[("PostgreSQL · relay")]
-    R -->|"Protobuf · sender_id"| K["Kafka transfers.v1 · 3 узла KRaft · 6 партиций"]
+    R -->|"Protobuf, sender_id"| K["Kafka transfers.v1, 3 узла KRaft, 6 партиций"]
     K -->|"consumer group"| N["Worker"]
     N <-->|"SQL"| P[("PostgreSQL · worker")]
     A -->|"HTTP GET /notifications/{id}"| N

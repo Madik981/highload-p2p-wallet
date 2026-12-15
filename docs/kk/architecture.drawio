@@ -1,0 +1,205 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="p2p-wallet" name="Архитектура">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="P2P Wallet архитектурасы" vertex="1" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;resizable=0;points=[];fontFamily=Arial;fontSize=34;fontStyle=1;">
+          <mxGeometry as="geometry" x="450.0" y="25.5" width="700" height="43" />
+        </mxCell>
+        <mxCell id="browser" value="&lt;b style=&quot;font-size:25px&quot;&gt;Браузер&lt;/b&gt;&lt;br&gt;Веб-әмиян және Swagger UI" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=20;">
+          <mxGeometry as="geometry" x="146" y="100" width="340" height="84" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b style=&quot;font-size:25px&quot;&gt;Wallet API&lt;/b&gt;&lt;br&gt;Кіру, шоттар, аударымдар және қайтарымдар&lt;br&gt;Операциялар тарихы және transactional outbox" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=20;">
+          <mxGeometry as="geometry" x="56" y="294" width="514" height="126" />
+        </mxCell>
+        <mxCell id="relay" value="&lt;b style=&quot;font-size:25px&quot;&gt;Relay&lt;/b&gt;&lt;br&gt;API-дан оқиғаларды қабылдайды&lt;br&gt;UUID бойынша телнұсқаны жояды" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=20;">
+          <mxGeometry as="geometry" x="635" y="294" width="359" height="126" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;b style=&quot;font-size:25px&quot;&gt;Worker&lt;/b&gt;&lt;br&gt;Хабарландыруларды сақтайды&lt;br&gt;Аударым жиілігін тексереді" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=20;">
+          <mxGeometry as="geometry" x="1072" y="294" width="472" height="126" />
+        </mxCell>
+        <mxCell id="maria" value="" vertex="1" parent="1" style="group;container=1;collapsible=0;">
+          <mxGeometry as="geometry" x="56" y="508" width="514" height="344" />
+        </mxCell>
+        <mxCell id="maria_border" value="" vertex="1" parent="maria" style="rounded=0;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;connectable=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="514" height="344" />
+        </mxCell>
+        <mxCell id="maria_title" value="MariaDB Galera 11.4 / wallet" vertex="1" parent="maria" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;resizable=0;points=[];fontFamily=Arial;fontSize=24;fontStyle=1;">
+          <mxGeometry as="geometry" x="8.0" y="10.5" width="498" height="33" />
+        </mxCell>
+        <mxCell id="maria_sub" value="Жазуды қабылдайтын үш лидер" vertex="1" parent="maria" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;resizable=0;points=[];fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="8.0" y="41.0" width="498" height="26" />
+        </mxCell>
+        <mxCell id="leader1" value="&lt;b style=&quot;font-size:19px&quot;&gt;leader1&lt;/b&gt;&lt;br&gt;Жазу" vertex="1" parent="maria" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=16;">
+          <mxGeometry as="geometry" x="28" y="100" width="122" height="66" />
+        </mxCell>
+        <mxCell id="follower1" value="&lt;b style=&quot;font-size:19px&quot;&gt;follower1&lt;/b&gt;&lt;br&gt;Оқу" vertex="1" parent="maria" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=16;">
+          <mxGeometry as="geometry" x="28" y="247" width="122" height="73" />
+        </mxCell>
+        <mxCell id="leader2" value="&lt;b style=&quot;font-size:19px&quot;&gt;leader2&lt;/b&gt;&lt;br&gt;Жазу" vertex="1" parent="maria" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=16;">
+          <mxGeometry as="geometry" x="196" y="100" width="122" height="66" />
+        </mxCell>
+        <mxCell id="follower2" value="&lt;b style=&quot;font-size:19px&quot;&gt;follower2&lt;/b&gt;&lt;br&gt;Оқу" vertex="1" parent="maria" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=16;">
+          <mxGeometry as="geometry" x="196" y="247" width="122" height="73" />
+        </mxCell>
+        <mxCell id="leader3" value="&lt;b style=&quot;font-size:19px&quot;&gt;leader3&lt;/b&gt;&lt;br&gt;Жазу" vertex="1" parent="maria" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=16;">
+          <mxGeometry as="geometry" x="364" y="100" width="122" height="66" />
+        </mxCell>
+        <mxCell id="follower3" value="&lt;b style=&quot;font-size:19px&quot;&gt;follower3&lt;/b&gt;&lt;br&gt;Оқу" vertex="1" parent="maria" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=16;">
+          <mxGeometry as="geometry" x="364" y="247" width="122" height="73" />
+        </mxCell>
+        <mxCell id="relay_db" value="&lt;b style=&quot;font-size:25px&quot;&gt;PostgreSQL 17&lt;/b&gt;&lt;br&gt;relay / deliveries" vertex="1" parent="1" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=20;">
+          <mxGeometry as="geometry" x="706" y="507" width="219" height="114" />
+        </mxCell>
+        <mxCell id="worker_db" value="&lt;b style=&quot;font-size:25px&quot;&gt;PostgreSQL 17&lt;/b&gt;&lt;br&gt;worker / notifications" vertex="1" parent="1" style="shape=cylinder3;size=11;boundedLbl=1;backgroundOutline=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=20;">
+          <mxGeometry as="geometry" x="1182" y="507" width="252" height="114" />
+        </mxCell>
+        <mxCell id="kafka" value="" vertex="1" parent="1" style="group;container=1;collapsible=0;">
+          <mxGeometry as="geometry" x="635" y="733" width="909" height="119" />
+        </mxCell>
+        <mxCell id="kafka_border" value="" vertex="1" parent="kafka" style="rounded=0;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;connectable=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="909" height="119" />
+        </mxCell>
+        <mxCell id="kafka_title" value="Apache Kafka" vertex="1" parent="kafka" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;resizable=0;points=[];fontFamily=Arial;fontSize=21;fontStyle=1;">
+          <mxGeometry as="geometry" x="34.0" y="19.0" width="160" height="30" />
+        </mxCell>
+        <mxCell id="kafka_cluster" value="3 KRaft брокері" vertex="1" parent="kafka" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;resizable=0;points=[];fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="34.0" y="47.0" width="160" height="26" />
+        </mxCell>
+        <mxCell id="topic" value="&lt;b style=&quot;font-size:19px&quot;&gt;transfers.v1&lt;/b&gt;&lt;br&gt;6 партиция, әрқайсысында 3 көшірме&lt;br&gt;acks=all, min.insync.replicas=2" vertex="1" parent="kafka" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#111111;strokeWidth=1.55;fontColor=#111111;fontFamily=Arial;fontSize=16;">
+          <mxGeometry as="geometry" x="195" y="11" width="526" height="97" />
+        </mxCell>
+        <mxCell id="binlog1" edge="1" parent="maria" source="leader1" target="follower1" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="binlog1_label" parent="binlog1" vertex="1" connectable="0" value="binlog" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-5.5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="binlog2" edge="1" parent="maria" source="leader2" target="follower2" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="binlog2_label" parent="binlog2" vertex="1" connectable="0" value="binlog" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-5.5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="binlog3" edge="1" parent="maria" source="leader3" target="follower3" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="binlog3_label" parent="binlog3" vertex="1" connectable="0" value="binlog" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-5.5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="galera12" edge="1" parent="maria" source="leader1" target="leader2" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=1.0000;exitY=0.5303;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.5303;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=classic;startFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="galera23" edge="1" parent="maria" source="leader2" target="leader3" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=1.0000;exitY=0.5303;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.5303;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=classic;startFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="galera13" edge="1" parent="maria" source="leader1" target="leader3" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.5000;exitY=0.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=classic;startFill=1;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="89" y="81" />
+              <mxPoint x="425" y="81" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="client_api" edge="1" parent="1" source="browser" target="api" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.4912;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="client_api_label" parent="client_api" vertex="1" connectable="0" value="HTTP / JSON&lt;br&gt;Cookie, Idempotency-Key" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-3.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api_relay" edge="1" parent="1" source="api" target="relay" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.8794;exitY=0.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4986;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="508" y="245" />
+              <mxPoint x="814" y="245" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api_relay_label" parent="api_relay" vertex="1" connectable="0" value="POST /deliveries&lt;br&gt;JSON ішіндегі Base64 Protobuf" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="0.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api_worker" edge="1" parent="1" source="api" target="worker" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.7374;exitY=0.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5254;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=7 5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="435" y="202" />
+              <mxPoint x="1320" y="202" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api_worker_label" parent="api_worker" vertex="1" connectable="0" value="GET /notifications/{id}" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="157.5" y="0.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api_write" edge="1" parent="1" source="api" target="maria_border" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.2568;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2568;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="api_write_label" parent="api_write" vertex="1" connectable="0" value="Лидерлерге SQL&lt;br&gt;Жазу және қалдық" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-2.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api_read" edge="1" parent="1" source="api" target="maria_border" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.7432;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7432;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="api_read_label" parent="api_read" vertex="1" connectable="0" value="Фолловерлерге SQL&lt;br&gt;Тарихты оқу" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-2.0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="relay_sql" edge="1" parent="1" source="relay" target="relay_db" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.5014;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4977;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="relay_sql_label" parent="relay_sql" vertex="1" connectable="0" value="SQL, оқиғалар кезегі" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-1.5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker_sql" edge="1" parent="1" source="worker" target="worker_db" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="worker_sql_label" parent="worker_sql" vertex="1" connectable="0" value="SQL, хабарландырулар және күй" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-1.5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="publish" edge="1" parent="1" source="relay" target="topic" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=0.0669;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.7423;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="659" y="816" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="publish_label" parent="publish" vertex="1" connectable="0" value="Жариялау&lt;br&gt;Protobuf&lt;br&gt;sender_id кілті" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-36.5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="consume" edge="1" parent="1" source="topic" target="worker" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;strokeColor=#111111;strokeWidth=1.5;exitX=1.0000;exitY=0.7423;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.9280;entryY=1.0000;entryDx=0;entryDy=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1510" y="816" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="consume_label" parent="consume" vertex="1" connectable="0" value="Оқиғаларды оқу&lt;br&gt;Protobuf" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontFamily=Arial;fontSize=17;">
+          <mxGeometry as="geometry" x="0" y="0" relative="1" width="0" height="0">
+            <mxPoint as="offset" x="0.0" y="-28.0" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

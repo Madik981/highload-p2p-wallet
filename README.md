@@ -8,6 +8,8 @@
 
 ![Архитектура P2P Wallet](docs/architecture.png)
 
+[Редактируемая схема diagrams.net](docs/architecture.drawio)
+
 ## Структура проекта
 
 Корневой [pom.xml](pom.xml) объединяет пять Maven-модулей. Три приложения работают отдельными процессами на Java 17 и Spring Boot 3.5.13.

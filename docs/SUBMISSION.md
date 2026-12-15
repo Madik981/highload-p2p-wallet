@@ -12,7 +12,7 @@
 |---|---|
 | Complete project source code | [Корневой Maven-проект](../pom.xml), [api с клиентом](../api), [relay](../relay), [worker](../worker), [contracts](../contracts), [checks](../checks) |
 | Database schemas and necessary configuration files | [wallet](../db/wallet.sql), [профили и резерв](../db/auth.sql), [relay](../db/relay.sql), [worker](../db/worker.sql), [Galera](../db/galera.sh), [реплики](../db/follower.sh), [снимок](../db/snapshot.sql), [Compose](../compose.yaml), [локальный профиль](../compose.local.yaml), [Dockerfile](../Dockerfile), application.properties в модулях |
-| Architecture diagram | [PNG для просмотра](architecture.png), [SVG для увеличения](architecture.svg), [редактируемая схема Mermaid](DEFENSE.md) |
+| Architecture diagram | [PNG для просмотра](architecture.png), [SVG для увеличения](architecture.svg), [Файл diagrams.net для редактирования](architecture.drawio) |
 
 ## Как проверить проект
 
