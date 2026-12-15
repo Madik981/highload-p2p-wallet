@@ -39,7 +39,17 @@ flowchart TB
 
 Каждый лидер сохраняет локальные и полученные от группы изменения в своём binlog благодаря `log_slave_updates`. У каждого фолловера задан единственный источник `leaderN`. Фолловер применяет изменения асинхронно. Его сервер работает с `read_only=ON`, пользователю `history` разрешён только SELECT. Фолловеры не голосуют в Galera и автоматически не повышаются до лидеров. При потере источника история с закреплённого фолловера может устареть. [Настройки binlog](https://mariadb.com/docs/server/ha-and-performance/standard-replication/replication-and-binary-log-system-variables)
 
-При первом старте `db/snapshot.sql` получает данные и координаты binlog внутри одного согласованного снимка. После загрузки `db/follower.sh` запускает репликацию с этих координат. При штатном рестарте используются сохранённые позиции. На лидерах настроено хранение binlog семь дней. Если нужный файл уже удалён или источник восстановлен с другой историей binlog, потребуется новая копия фолловера. [Координаты снимка](https://mariadb.com/docs/server/ha-and-performance/standard-replication/replication-and-binary-log-status-variables)
+## Что происходит при перезапуске
+
+| Ситуация | Действие стенда |
+|---|---|
+| Пустые тома | `leader1` создаёт группу. Остальные присоединяются. После готовности лидеров `wallet-schema` применяет миграцию, затем запускаются API и фолловеры |
+| Штатная остановка | При следующем старте узел с `safe_to_bootstrap: 1` создаёт первичную компоненту. У фолловеров сохраняются позиции чтения |
+| Все лидеры остановились с флагом 0 | [galera.sh](../db/galera.sh) выполняет `--wsrep-recover`. Каждый участник записывает позицию и удерживает файловую блокировку в общем томе `recovery`. За 15 попыток скрипт ищет все три ожидающих узла с одинаковым UUID истории. Побеждает наибольший seqno, при равенстве — первый по порядку leader1 → leader2 → leader3 |
+| Лидер перезапускается один | Ему не хватает трёх участников восстановления. Он пробует присоединиться к действующей группе. Файлы старого запуска без блокировок не дают права создать новую группу |
+| Фолловер потерял позицию | При старте [follower.sh](../db/follower.sh) проверяет репликацию. При ошибке ввода-вывода 1236 он сбрасывает локальный канал и заново загружает семь таблиц из согласованного снимка своего лидера с координатами binlog |
+
+Общий том и `flock` координируют холодный старт на одном Docker-хосте. За работу запущенного кластера и кворум отвечает Galera. Если UUID различаются или недоступны позиции, скрипт не выбирает победителя по одному seqno. Сохраните тома и изучите логи. Принудительный запуск нескольких независимых групп опасен.
 
 ## Что происходит с деньгами
 
@@ -64,6 +74,8 @@ flowchart TB
 
 Запросы без сессии получают 401. API проверяет принадлежность выбранного счёта пользователю сессии. Доступ к чужому счёту даёт 403, уведомление видно только участникам операции. Пополнение списывает средства из резерва №65 без логина, обычная отправка на него закрыта. Для демонстрации зарегистрируйтесь, пополните баланс на 10 000 ₸, откройте квитанцию и покажите соответствующую операцию в истории.
 
+**Ещё один счёт.** В «Мои счета» нажмите «Открыть счёт». У профиля один `user_id`, а у каждого счёта свой `account_id`. В исходящей квитанции «Повторить перевод» заполняет форму для новой операции. В истории получателя «Вернуть перевод» создаёт встречную операцию. [Правила и коды ответов](GUIDE.md) удобно держать открытыми рядом со Swagger.
+
 ## Показ на защите
 
 1. Откройте [кошелёк](http://127.0.0.1:8080/), войдите как `demo1` с паролем `WalletDemo2026` и переведите 125,25 ₸ со счёта №1 на счёт №5. Посмотрите квитанцию и статус уведомления. Войдите как `demo5` с тем же учебным паролем в приватном окне и откройте зачисление в истории. Сопоставьте UUID. Для показа выбора лидера выполните `make defense`.
@@ -76,7 +88,7 @@ make db
 make kafka
 docker compose exec -T leader1 mariadb -uwallet -pwallet_demo wallet -e "SHOW GLOBAL STATUS WHERE Variable_name IN ('wsrep_cluster_size','wsrep_cluster_status','wsrep_local_cert_failures','wsrep_local_bf_aborts'); SELECT transfer_id, HEX(payload), dispatched_at FROM outbox ORDER BY dispatched_at DESC LIMIT 1"
 docker compose exec -T follower2 mariadb -uroot -pfollower_demo -e "SHOW SLAVE STATUS\G"
-docker compose exec -T follower2 mariadb -uhistory -phistory_demo wallet -e "ANALYZE SELECT l.id,l.transfer_id,l.delta_minor,t.created_at,t.sender_id,t.recipient_id FROM ledger_entries l JOIN transfers t ON t.id=l.transfer_id WHERE l.account_id=1 AND l.id<10000000 ORDER BY l.id DESC LIMIT 5"
+docker compose exec -T follower2 mariadb -uhistory -phistory_demo wallet -e "ANALYZE SELECT l.id,l.transfer_id,l.delta_minor,t.created_at,t.sender_id,t.recipient_id,o.original_id,r.reversal_id FROM ledger_entries l JOIN transfers t ON t.id=l.transfer_id LEFT JOIN transfer_reversals o ON o.reversal_id=t.id LEFT JOIN transfer_reversals r ON r.original_id=t.id WHERE l.account_id=1 AND l.id<9223372036854775807 ORDER BY l.id DESC LIMIT 7"
 docker compose exec -T kafka1 /opt/kafka/bin/kafka-metadata-quorum.sh --bootstrap-server kafka1:9092 describe --status
 docker compose exec -T kafka1 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka1:9092 --describe --group wallet-notifications-v1
 ```

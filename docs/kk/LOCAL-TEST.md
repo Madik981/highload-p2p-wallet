@@ -1,65 +1,48 @@
-# Windows-та P2P Wallet-ті өзіңіз тексеру
+# Windows жүйесіндегі бөлек стендті тексеру
 
-Командаларды Docker Desktop ашық кезде, `compose.yaml` тұрған бумада PowerShell арқылы орындаңыз. `p2p-wallet-test` атауы осы сынақ стендінің контейнерлері мен дерекқор томдарын бөлек ұстайды.
+[Русская версия](../LOCAL-TEST.md) · [README](README.md) · [Қорғауда көрсету](DEMO.md)
+
+Docker Desktop ішінде Linux контейнерлерін қосып, репозиторийдің негізгі бумасында PowerShell ашыңыз. Барлық команданы бір терезеде орындаңыз. Жоба атауы томдарды, желіні және контейнерлерді негізгі әмияннан бөледі. Мұндай жоба бар болса, бұрынғы деректері қолданылады. Бос стенд үшін жаңа атау таңдаңыз.
 
 ```powershell
-docker --context desktop-linux compose -p p2p-wallet-test up -d --build --wait --wait-timeout 360
-docker --context desktop-linux compose -p p2p-wallet-test ps -a
+$env:COMPOSE_PROJECT_NAME = "p2p-wallet-test"
+$env:WALLET_PORT = "18173"
+docker compose up -d --build --wait --wait-timeout 360
+docker compose ps -a
 ```
 
-`wallet-schema` мен `topic` үшін `Exited (0)` қалыпты. Алғашқы іске қосуда Docker қажетті образдарды жүктеп, Java қолданбаларын жинайды. [Әмиян](http://127.0.0.1:8080/) · [Swagger UI](http://127.0.0.1:8080/docs)
+`wallet-schema` және `topic` үшін `Exited (0)` қалыпты. Алты MariaDB түйіні `healthy` күйіне жеткенше күтіңіз. [Клиент](http://127.0.0.1:18173/) пен [Swagger UI](http://127.0.0.1:18173/docs) ашыңыз. Алғашқы іске қосуда Java жүктелуін күтіңіз. Бөлек жасырын терезені қолданыңыз. Бір хосттың әртүрлі порттарында cookie ортақ.
 
-## Браузерде бір аударымды тексеру
+## Браузерде тексеру
 
-1. Әмиянды ашып, «Регистрация» арқылы жаңа логин мен кемінде 8 таңбалы құпиясөз енгізіңіз. Шот нөмірі шығып, баланс **0 ₸** болуы керек.
-2. «Пополнить» арқылы **1 000 ₸** енгізіңіз. Түбіртек ашылып, баланс **1 000 ₸** болады.
-3. №5 шотқа **125,25 ₸** аударыңыз. Баланс **874,75 ₸** болуы керек. Түбіртектегі аударым ID-сін белгілеңіз.
-4. Әмиянды инкогнито терезесінде ашып, `demo5` логинімен және `WalletDemo2026` оқу құпиясөзімен кіріңіз. Тарихтан 125,25 ₸ кірісті ашып, аударым ID-сін салыстырыңыз. Тарихта жазба бірден көрінбесе, жаңарту батырмасын басыңыз.
-5. Алғашқы терезеде №5 шотқа тағы **1 000 ₸** жіберіп көріңіз. «Недостаточно средств» хабарламасы шығып, баланс **874,75 ₸** болып қалады.
+1. Жаңа логин мен кемінде сегіз таңбалы құпиясөз арқылы тіркеліңіз. Негізгі шоттың қалдығы — 0 ₸.
+2. Шотты 1 000 ₸ сомасына толықтырып, №5 шотқа 125,25 ₸ жіберіңіз. Күтілетін қалдық — 874,75 ₸.
+3. Тағы 1 000 ₸ жіберіп көріңіз. Сұрау қабылданбағанда қалдық өзгермеуі керек.
+4. Екінші браузер профилінде `demo5` логині мен `WalletDemo2026` құпиясөзін енгізіңіз. Сол UUID бар кіріс аударымын табыңыз. Кідіріс болса, тарихты жаңартыңыз.
+5. Алушы ретінде қайтарымды растап, жіберушінің тарихын жаңартыңыз. Екі байланысты түбіртек пен 1 000 ₸ қалдықты тексеріңіз.
 
-## PowerShell арқылы автоматты тексеру
+## Автоматты тексеру
 
-Алдымен тексеру образын жинаңыз. Командаларды кезекпен орындаңыз. `auth`, `defense`, `consistency`, `scenarios` және `load` стендте сынақ операцияларын жасайды. `audit` деректерді оқып салыстырады.
+GNU Make 4+ пен Git for Windows болса, `make auth defense consistency demo audit` орындаңыз. Make жоқ болса, төмендегі командаларды қолданыңыз. Бір нұсқаны таңдаңыз. Сынақтар оқу жазбаларын қосады, тек `audit` деректерді оқумен шектеледі.
 
 ```powershell
-docker --context desktop-linux compose -p p2p-wallet-test --profile checks build checks
-docker --context desktop-linux compose -p p2p-wallet-test run --rm -T checks auth
+docker compose --profile checks build checks
+docker compose run --rm -T checks auth
 $transferId = [guid]::NewGuid().ToString()
-docker --context desktop-linux compose -p p2p-wallet-test run --rm -T checks defense $transferId
-docker --context desktop-linux compose -p p2p-wallet-test run --rm -T checks audit
+docker compose run --rm -T checks defense $transferId
+docker compose run --rm -T checks consistency
+docker compose run --rm -T checks scenarios
+docker compose run --rm -T checks load 1000 32
+docker compose run --rm -T checks audit
 ```
 
-- `auth` тіркелуді, шот иесінің рұқсаттарын, толықтыру шегін, қайталауды және қайта кіруді тексереді.
-- `defense` бір UUID-мен үш лидерге жүгінеді. Күтілетін HTTP кодтары — `201`, `200`, `409`. Соңында worker хабарландыруы тексеріледі.
-- `audit` оқиғалар өңделіп болған соң алты MariaDB түйіні мен екі PostgreSQL базасындағы деректерді салыстырады.
+201, 200, 409 және PASS жолдарын [хаттамамен](RESULTS.md) салыстырыңыз. Толық `make defense` командасы үш дерекқордың SQL нәтижесін де көрсетеді. Іске қосу қатесі болса, `docker compose logs --tail 100 leader1 leader2 leader3 wallet-schema` журналын және [қалпына келтіру тәртібін](DEFENSE.md) қараңыз.
 
-Қатарлас аударымдарды, Kafka арқылы қайта жеткізуді және жүктемені қосымша тексеру үшін мына командаларды орындаңыз.
+## Деректерді сақтап тоқтату
+
+Тізімде тек сынақ жобасының контейнерлері бар екенін тексеріңіз. Тоқтатқан соң PowerShell терезесін жабыңыз. Қайта қосқанда екі айнымалыны да қайта орнатыңыз.
 
 ```powershell
-docker --context desktop-linux compose -p p2p-wallet-test run --rm -T checks consistency
-docker --context desktop-linux compose -p p2p-wallet-test run --rm -T checks scenarios
-docker --context desktop-linux compose -p p2p-wallet-test run --rm -T checks load 1000 32
-docker --context desktop-linux compose -p p2p-wallet-test run --rm -T checks audit
+docker compose ps -a
+docker compose down
 ```
-
-Репликация кешігуі мен кворум сценарийлері [көрсету нұсқаулығында](DEMO.md). GNU Make қолдансаңыз, осы стендке бағыттау үшін алдымен PowerShell ішінде `$env:DOCKER_CONTEXT = 'desktop-linux'` және `$env:COMPOSE_PROJECT_NAME = 'p2p-wallet-test'` айнымалыларын орнатыңыз.
-
-## Docker Desktop-ты жабар алдында
-
-Тіркелгілер мен операциялар Docker томдарында сақталады. Galera кластерін жоспарлы тоқтатқанда алдымен қолданбалар мен фолловерлерді, одан кейін үш лидерді бір-бірлеп тоқтатыңыз. Соңғы лидер қайта іске қосуға қажетті күйді сақтайды.
-
-```powershell
-docker --context desktop-linux compose -p p2p-wallet-test stop api relay worker follower1 follower2 follower3
-docker --context desktop-linux compose -p p2p-wallet-test stop leader3
-docker --context desktop-linux compose -p p2p-wallet-test stop leader2
-docker --context desktop-linux compose -p p2p-wallet-test stop leader1
-docker --context desktop-linux compose -p p2p-wallet-test stop
-```
-
-Docker Desktop-ты қайта ашқаннан кейін сол жобаны қосыңыз. Әмиянға сақталған логинмен қайта кіріңіз.
-
-```powershell
-docker --context desktop-linux compose -p p2p-wallet-test up -d --wait --wait-timeout 360
-```
-
-Бұрын тіркелген логинмен кіру кезінде `/auth/login` сұрауы `503` қайтарса, алдымен дерекқорлардың күйін `docker --context desktop-linux compose -p p2p-wallet-test ps -a` командасымен тексеріңіз. Барлық лидерлер апаттық тоқтағаннан кейін Galera кластерін қалпына келтіру қажет болуы мүмкін. [MariaDB қалпына келтіру нұсқаулығы](https://mariadb.com/docs/galera-cluster/high-availability/resetting-the-quorum-cluster-bootstrap)
