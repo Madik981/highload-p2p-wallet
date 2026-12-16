@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 790" role="img" aria-labelledby="title" xml:lang="kk"><title id="title">Қолданбалы сервистердің кластары</title>
+<rect width="1190" height="790" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:black}.field{font-family:Consolas,monospace}path,line,rect.box{stroke:black;stroke-width:1.6;fill:none}</style><defs><marker id="dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L9 5 L1 9"/></marker><marker id="real" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><polygon points="1,1 11,6 1,11" fill="white" stroke="black"/></marker></defs>
+<text x="30" y="40" text-anchor="start" font-size="27" font-weight="bold" class="">Қолданбалы сервистердің кластары</text>
+<text x="32" y="83" text-anchor="start" font-size="19" font-weight="bold" class="">api</text>
+<rect class="box" x="30" y="110" width="250" height="42" style="fill:white"/>
+<text x="155.0" y="138" text-anchor="middle" font-size="20" font-weight="bold" class="">AuthController</text>
+<rect class="box" x="335" y="110" width="250" height="42" style="fill:white"/>
+<text x="460.0" y="138" text-anchor="middle" font-size="20" font-weight="bold" class="">WalletController</text>
+<rect class="box" x="640" y="100" width="250" height="65" style="fill:white"/>
+<text x="765.0" y="119" text-anchor="middle" font-size="15" font-weight="normal" class="">«interface»</text>
+<text x="765.0" y="151" text-anchor="middle" font-size="20" font-weight="bold" class="">WalletService</text>
+<rect class="box" x="930" y="110" width="250" height="42" style="fill:white"/>
+<text x="1055.0" y="138" text-anchor="middle" font-size="20" font-weight="bold" class="">WalletServiceImpl</text>
+<path d="M155 152 L155 260" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<rect class="box" x="30" y="260" width="250" height="42" style="fill:white"/>
+<text x="155.0" y="288" text-anchor="middle" font-size="20" font-weight="bold" class="">AuthService</text>
+<rect class="box" x="335" y="260" width="250" height="42" style="fill:white"/>
+<text x="460.0" y="288" text-anchor="middle" font-size="20" font-weight="bold" class="">AccountRepository</text>
+<rect class="box" x="640" y="260" width="250" height="42" style="fill:white"/>
+<text x="765.0" y="288" text-anchor="middle" font-size="20" font-weight="bold" class="">TransferRepository</text>
+<rect class="box" x="930" y="260" width="250" height="42" style="fill:white"/>
+<text x="1055.0" y="288" text-anchor="middle" font-size="20" font-weight="bold" class="">HistoryRepository</text>
+<path d="M280 280 L335 280" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M460 152 L460 260" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M585 131 L640 131" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M930 131 L890 131" stroke-dasharray="7 5" marker-end="url(#real)"/>
+<path d="M1055 152 L1055 260" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M1025 152 L1025 212 L765 212 L765 260" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M990 152 L990 190 L560 190 L560 260" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<rect class="box" x="30" y="360" width="250" height="42" style="fill:white"/>
+<text x="155.0" y="388" text-anchor="middle" font-size="20" font-weight="bold" class="">OutboxDispatcher</text>
+<rect class="box" x="335" y="360" width="250" height="42" style="fill:white"/>
+<text x="460.0" y="388" text-anchor="middle" font-size="20" font-weight="bold" class="">DeliveryController</text>
+<path d="M280 381 L335 381" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="334" y="349" text-anchor="start" font-size="17" font-weight="normal" class="">relay · HTTP</text>
+<rect class="box" x="640" y="360" width="250" height="42" style="fill:white"/>
+<text x="765.0" y="388" text-anchor="middle" font-size="20" font-weight="bold" class="">TransferPublisher</text>
+<rect class="box" x="930" y="360" width="250" height="42" style="fill:white"/>
+<text x="1055.0" y="388" text-anchor="middle" font-size="20" font-weight="bold" class="">OutboxRepository</text>
+<path d="M890 381 L930 381" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="32" y="470" text-anchor="start" font-size="19" font-weight="bold" class="">worker</text>
+<rect class="box" x="30" y="510" width="250" height="42" style="fill:white"/>
+<text x="155.0" y="538" text-anchor="middle" font-size="20" font-weight="bold" class="">TransferListener</text>
+<rect class="box" x="335" y="499" width="250" height="65" style="fill:white"/>
+<text x="460.0" y="518" text-anchor="middle" font-size="15" font-weight="normal" class="">«interface»</text>
+<text x="460.0" y="550" text-anchor="middle" font-size="20" font-weight="bold" class="">NotificationService</text>
+<rect class="box" x="640" y="510" width="250" height="42" style="fill:white"/>
+<text x="765.0" y="538" text-anchor="middle" font-size="20" font-weight="bold" class="">NotificationServiceImpl</text>
+<rect class="box" x="930" y="510" width="250" height="42" style="fill:white"/>
+<text x="1055.0" y="538" text-anchor="middle" font-size="20" font-weight="bold" class="">NotificationRepository</text>
+<rect class="box" x="930" y="625" width="250" height="42" style="fill:white"/>
+<text x="1055.0" y="653" text-anchor="middle" font-size="20" font-weight="bold" class="">NotificationController</text>
+<path d="M280 531 L335 531" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M640 531 L585 531" stroke-dasharray="7 5" marker-end="url(#real)"/>
+<path d="M890 531 L930 531" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M1055 625 L1055 552" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<path d="M45 720 L130 720" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="145" y="727" text-anchor="start" font-size="16" font-weight="normal" class="">Тәуелділік (класты қолданады немесе HTTP арқылы шақырады)</text>
+<path d="M650 720 L725 720" stroke-dasharray="7 5" marker-end="url(#real)"/>
+<text x="742" y="727" text-anchor="start" font-size="16" font-weight="normal" class="">Интерфейсті іске асыру</text>
+</svg>

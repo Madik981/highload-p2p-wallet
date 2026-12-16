@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1230 1090" role="img" aria-labelledby="title" xml:lang="ru"><title id="title">Сервисы P2P-кошелька</title>
+<rect width="1230" height="1090" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:black}.field{font-family:Consolas,monospace}path,line,rect.box{stroke:black;stroke-width:1.6;fill:none}</style><defs><marker id="dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L9 5 L1 9"/></marker><marker id="real" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><polygon points="1,1 11,6 1,11" fill="white" stroke="black"/></marker></defs>
+<text x="30" y="40" text-anchor="start" font-size="27" font-weight="bold" class="">Сервисы P2P-кошелька</text>
+<rect class="box" x="35" y="100" width="262" height="65" style="fill:white"/>
+<text x="166.0" y="119" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="166.0" y="151" text-anchor="middle" font-size="20" font-weight="bold" class="">Веб-клиент</text>
+<rect class="box" x="482" y="100" width="262" height="131" style="fill:white"/>
+<text x="613.0" y="119" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="613.0" y="151" text-anchor="middle" font-size="20" font-weight="bold" class="">api</text>
+<path d="M482 163 L744 163"/>
+<text x="494" y="182" text-anchor="start" font-size="16" font-weight="normal" class="field">AuthService</text>
+<text x="494" y="204" text-anchor="start" font-size="16" font-weight="normal" class="field">WalletServiceImpl</text>
+<text x="494" y="226" text-anchor="start" font-size="16" font-weight="normal" class="field">OutboxDispatcher</text>
+<rect class="box" x="935" y="100" width="262" height="87" style="fill:white"/>
+<text x="1066.0" y="119" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="1066.0" y="151" text-anchor="middle" font-size="20" font-weight="bold" class="">Galera · wallet</text>
+<path d="M935 163 L1197 163"/>
+<text x="947" y="182" text-anchor="start" font-size="16" font-weight="normal" class="field">leader1 / leader2 / leader3</text>
+<rect class="box" x="935" y="350" width="262" height="109" style="fill:white"/>
+<text x="1066.0" y="369" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="1066.0" y="401" text-anchor="middle" font-size="20" font-weight="bold" class="">Реплики · wallet</text>
+<path d="M935 413 L1197 413"/>
+<text x="947" y="432" text-anchor="start" font-size="16" font-weight="normal" class="field">follower1 / follower2 /</text>
+<text x="947" y="454" text-anchor="start" font-size="16" font-weight="normal" class="field">follower3</text>
+<rect class="box" x="35" y="350" width="262" height="109" style="fill:white"/>
+<text x="166.0" y="369" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="166.0" y="401" text-anchor="middle" font-size="20" font-weight="bold" class="">relay</text>
+<path d="M35 413 L297 413"/>
+<text x="47" y="432" text-anchor="start" font-size="16" font-weight="normal" class="field">DeliveryController</text>
+<text x="47" y="454" text-anchor="start" font-size="16" font-weight="normal" class="field">TransferPublisher</text>
+<rect class="box" x="482" y="350" width="262" height="109" style="fill:white"/>
+<text x="613.0" y="369" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="613.0" y="401" text-anchor="middle" font-size="20" font-weight="bold" class="">worker</text>
+<path d="M482 413 L744 413"/>
+<text x="494" y="432" text-anchor="start" font-size="16" font-weight="normal" class="field">TransferListener</text>
+<text x="494" y="454" text-anchor="start" font-size="16" font-weight="normal" class="field">NotificationServiceImpl</text>
+<rect class="box" x="35" y="570" width="262" height="87" style="fill:white"/>
+<text x="166.0" y="589" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="166.0" y="621" text-anchor="middle" font-size="20" font-weight="bold" class="">relay-db</text>
+<path d="M35 633 L297 633"/>
+<text x="47" y="652" text-anchor="start" font-size="16" font-weight="normal" class="field">PostgreSQL · deliveries</text>
+<rect class="box" x="482" y="570" width="262" height="87" style="fill:white"/>
+<text x="613.0" y="589" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="613.0" y="621" text-anchor="middle" font-size="20" font-weight="bold" class="">Kafka · transfers.v1</text>
+<path d="M482 633 L744 633"/>
+<text x="494" y="652" text-anchor="start" font-size="16" font-weight="normal" class="field">kafka1 / kafka2 / kafka3</text>
+<rect class="box" x="935" y="570" width="262" height="87" style="fill:white"/>
+<text x="1066.0" y="589" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="1066.0" y="621" text-anchor="middle" font-size="20" font-weight="bold" class="">worker-db</text>
+<path d="M935 633 L1197 633"/>
+<text x="947" y="652" text-anchor="start" font-size="16" font-weight="normal" class="field">PostgreSQL · notifications</text>
+<path d="M297 135 L482 135" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="390" y="124" text-anchor="middle" font-size="16" font-weight="normal" class="">HTTP</text>
+<path d="M744 135 L935 135" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="840" y="124" text-anchor="middle" font-size="16" font-weight="normal" class="">JDBC</text>
+<path d="M744 200 L820 200 L820 385 L935 385" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="830" y="375" text-anchor="start" font-size="17" font-weight="normal" class="">История</text>
+<path d="M1070 350 L1070 187" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="1082" y="275" text-anchor="start" font-size="17" font-weight="normal" class="">binlog</text>
+<path d="M482 205 L165 205 L165 350" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="185" y="241" text-anchor="start" font-size="17" font-weight="normal" class="">POST /deliveries</text>
+<path d="M611 231 L611 350" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="625" y="291" text-anchor="start" font-size="15" font-weight="normal" class="">GET /notifications/{id}</text>
+<path d="M165 459 L165 570" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="176" y="531" text-anchor="start" font-size="17" font-weight="normal" class="">JDBC</text>
+<path d="M297 421 L387 421 L387 610 L482 610" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="396" y="560" text-anchor="start" font-size="15" font-weight="normal" class="">Публикация</text>
+<path d="M612 459 L612 570" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="625" y="530" text-anchor="start" font-size="17" font-weight="normal" class="">Чтение</text>
+<path d="M744 432 L780 432 L780 516 L1065 516 L1065 570" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="909" y="505" text-anchor="start" font-size="17" font-weight="normal" class="">JDBC</text>
+<text x="35" y="692" text-anchor="start" font-size="17" font-weight="normal" class="">Пунктирная стрелка направлена от клиента к компоненту, от которого он зависит.</text>
+<text x="35" y="765" text-anchor="start" font-size="22" font-weight="bold" class="">Инициализация, проверки и миграция</text>
+<rect class="box" x="35" y="797" width="262" height="65" style="fill:white"/>
+<text x="166.0" y="816" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="166.0" y="848" text-anchor="middle" font-size="20" font-weight="bold" class="">wallet-schema</text>
+<rect class="box" x="482" y="797" width="262" height="65" style="fill:white"/>
+<text x="613.0" y="816" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="613.0" y="848" text-anchor="middle" font-size="20" font-weight="bold" class="">checks</text>
+<rect class="box" x="935" y="797" width="262" height="65" style="fill:white"/>
+<text x="1066.0" y="816" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="1066.0" y="848" text-anchor="middle" font-size="20" font-weight="bold" class="">topic</text>
+<rect class="box" x="35" y="965" width="262" height="65" style="fill:white"/>
+<text x="166.0" y="984" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="166.0" y="1016" text-anchor="middle" font-size="20" font-weight="bold" class="">leader1</text>
+<rect class="box" x="482" y="965" width="262" height="87" style="fill:white"/>
+<text x="613.0" y="984" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="613.0" y="1016" text-anchor="middle" font-size="20" font-weight="bold" class="">primary</text>
+<path d="M482 1028 L744 1028"/>
+<text x="494" y="1047" text-anchor="start" font-size="16" font-weight="normal" class="field">PostgreSQL · migration</text>
+<rect class="box" x="935" y="965" width="262" height="65" style="fill:white"/>
+<text x="1066.0" y="984" text-anchor="middle" font-size="15" font-weight="normal" class="">«component»</text>
+<text x="1066.0" y="1016" text-anchor="middle" font-size="20" font-weight="bold" class="">Kafka · transfers.v1</text>
+<path d="M166 862 L166 965" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="178" y="924" text-anchor="start" font-size="16" font-weight="normal" class="">auth.sql</text>
+<path d="M613 862 L613 965" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="625" y="924" text-anchor="start" font-size="16" font-weight="normal" class="">LegacyImport</text>
+<path d="M1066 862 L1066 965" stroke-dasharray="7 5" marker-end="url(#dep)"/>
+<text x="1078" y="924" text-anchor="start" font-size="16" font-weight="normal" class="">kafka-topics</text>
+<text x="35" y="1069" text-anchor="start" font-size="16" font-weight="normal" class="">Прочие зависимости checks: API, лидеры, реплики, relay-db и worker-db.</text>
+</svg>

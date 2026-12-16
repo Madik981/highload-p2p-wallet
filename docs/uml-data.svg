@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1080" role="img" aria-labelledby="title" xml:lang="ru"><title id="title">Данные кошелька и доставка события</title>
+<rect width="1180" height="1080" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:black}.field{font-family:Consolas,monospace}path,line,rect.box{stroke:black;stroke-width:1.6;fill:none}</style><defs><marker id="dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L9 5 L1 9"/></marker><marker id="real" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><polygon points="1,1 11,6 1,11" fill="white" stroke="black"/></marker></defs>
+<text x="30" y="40" text-anchor="start" font-size="27" font-weight="bold" class="">Данные кошелька и доставка события</text>
+<rect class="box" x="40" y="90" width="270" height="130" style="fill:white"/>
+<text x="175.0" y="118" text-anchor="middle" font-size="20" font-weight="bold" class="">user_accounts</text>
+<path d="M40 130 L310 130"/>
+<text x="52" y="149" text-anchor="start" font-size="16" font-weight="normal" class="field">PK account_id</text>
+<text x="52" y="171" text-anchor="start" font-size="16" font-weight="normal" class="field">FK user_id</text>
+<text x="52" y="193" text-anchor="start" font-size="16" font-weight="normal" class="field">name</text>
+<text x="52" y="215" text-anchor="start" font-size="16" font-weight="normal" class="field">creation_key</text>
+<rect class="box" x="455" y="90" width="270" height="130" style="fill:white"/>
+<text x="590.0" y="118" text-anchor="middle" font-size="20" font-weight="bold" class="">accounts</text>
+<path d="M455 130 L725 130"/>
+<text x="467" y="149" text-anchor="start" font-size="16" font-weight="normal" class="field">PK id</text>
+<text x="467" y="171" text-anchor="start" font-size="16" font-weight="normal" class="field">opening_minor</text>
+<text x="467" y="193" text-anchor="start" font-size="16" font-weight="normal" class="field">balance_minor</text>
+<text x="467" y="215" text-anchor="start" font-size="16" font-weight="normal" class="field">last_entry</text>
+<rect class="box" x="40" y="340" width="270" height="108" style="fill:white"/>
+<text x="175.0" y="368" text-anchor="middle" font-size="20" font-weight="bold" class="">wallet_users</text>
+<path d="M40 380 L310 380"/>
+<text x="52" y="399" text-anchor="start" font-size="16" font-weight="normal" class="field">PK user_id</text>
+<text x="52" y="421" text-anchor="start" font-size="16" font-weight="normal" class="field">UQ login</text>
+<text x="52" y="443" text-anchor="start" font-size="16" font-weight="normal" class="field">password_hash</text>
+<rect class="box" x="455" y="340" width="270" height="152" style="fill:white"/>
+<text x="590.0" y="368" text-anchor="middle" font-size="20" font-weight="bold" class="">transfers</text>
+<path d="M455 380 L725 380"/>
+<text x="467" y="399" text-anchor="start" font-size="16" font-weight="normal" class="field">PK id</text>
+<text x="467" y="421" text-anchor="start" font-size="16" font-weight="normal" class="field">FK sender_id</text>
+<text x="467" y="443" text-anchor="start" font-size="16" font-weight="normal" class="field">FK recipient_id</text>
+<text x="467" y="465" text-anchor="start" font-size="16" font-weight="normal" class="field">amount_minor</text>
+<text x="467" y="487" text-anchor="start" font-size="16" font-weight="normal" class="field">created_at</text>
+<rect class="box" x="870" y="340" width="270" height="130" style="fill:white"/>
+<text x="1005.0" y="368" text-anchor="middle" font-size="20" font-weight="bold" class="">ledger_entries</text>
+<path d="M870 380 L1140 380"/>
+<text x="882" y="399" text-anchor="start" font-size="16" font-weight="normal" class="field">PK,FK account_id</text>
+<text x="882" y="421" text-anchor="start" font-size="16" font-weight="normal" class="field">PK id</text>
+<text x="882" y="443" text-anchor="start" font-size="16" font-weight="normal" class="field">FK transfer_id</text>
+<text x="882" y="465" text-anchor="start" font-size="16" font-weight="normal" class="field">delta_minor</text>
+<rect class="box" x="40" y="605" width="270" height="86" style="fill:white"/>
+<text x="175.0" y="633" text-anchor="middle" font-size="20" font-weight="bold" class="">transfer_reversals</text>
+<path d="M40 645 L310 645"/>
+<text x="52" y="664" text-anchor="start" font-size="16" font-weight="normal" class="field">PK,FK original_id</text>
+<text x="52" y="686" text-anchor="start" font-size="16" font-weight="normal" class="field">UQ,FK reversal_id</text>
+<rect class="box" x="455" y="605" width="270" height="152" style="fill:white"/>
+<text x="590.0" y="633" text-anchor="middle" font-size="20" font-weight="bold" class="">outbox</text>
+<path d="M455 645 L725 645"/>
+<text x="467" y="664" text-anchor="start" font-size="16" font-weight="normal" class="field">PK,FK transfer_id</text>
+<text x="467" y="686" text-anchor="start" font-size="16" font-weight="normal" class="field">sender_id</text>
+<text x="467" y="708" text-anchor="start" font-size="16" font-weight="normal" class="field">id</text>
+<text x="467" y="730" text-anchor="start" font-size="16" font-weight="normal" class="field">payload</text>
+<text x="467" y="752" text-anchor="start" font-size="16" font-weight="normal" class="field">dispatched_at</text>
+<rect class="box" x="455" y="865" width="270" height="152" style="fill:white"/>
+<text x="590.0" y="893" text-anchor="middle" font-size="20" font-weight="bold" class="">deliveries</text>
+<path d="M455 905 L725 905"/>
+<text x="467" y="924" text-anchor="start" font-size="16" font-weight="normal" class="field">PK id</text>
+<text x="467" y="946" text-anchor="start" font-size="16" font-weight="normal" class="field">UQ transfer_id</text>
+<text x="467" y="968" text-anchor="start" font-size="16" font-weight="normal" class="field">sender_id</text>
+<text x="467" y="990" text-anchor="start" font-size="16" font-weight="normal" class="field">payload</text>
+<text x="467" y="1012" text-anchor="start" font-size="16" font-weight="normal" class="field">published_at</text>
+<rect class="box" x="870" y="620" width="270" height="284" style="fill:white"/>
+<text x="1005.0" y="648" text-anchor="middle" font-size="20" font-weight="bold" class="">notifications</text>
+<path d="M870 660 L1140 660"/>
+<text x="882" y="679" text-anchor="start" font-size="16" font-weight="normal" class="field">PK transfer_id</text>
+<text x="882" y="701" text-anchor="start" font-size="16" font-weight="normal" class="field">recipient_id</text>
+<text x="882" y="723" text-anchor="start" font-size="16" font-weight="normal" class="field">sender_id</text>
+<text x="882" y="745" text-anchor="start" font-size="16" font-weight="normal" class="field">amount_minor</text>
+<text x="882" y="767" text-anchor="start" font-size="16" font-weight="normal" class="field">occurred_at_ms</text>
+<text x="882" y="789" text-anchor="start" font-size="16" font-weight="normal" class="field">partition_id</text>
+<text x="882" y="811" text-anchor="start" font-size="16" font-weight="normal" class="field">kafka_offset</text>
+<text x="882" y="833" text-anchor="start" font-size="16" font-weight="normal" class="field">received_at</text>
+<text x="882" y="855" text-anchor="start" font-size="16" font-weight="normal" class="field">needs_review</text>
+<text x="882" y="877" text-anchor="start" font-size="16" font-weight="normal" class="field">review_reason</text>
+<text x="882" y="899" text-anchor="start" font-size="16" font-weight="normal" class="field">reviewed_at</text>
+<path d="M175 220 L175 340"/>
+<text x="187" y="243" text-anchor="start" font-size="17" font-weight="normal" class="">0..*</text>
+<text x="187" y="329" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<path d="M310 155 L455 155"/>
+<text x="318" y="146" text-anchor="start" font-size="17" font-weight="normal" class="">0..1</text>
+<text x="438" y="146" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="383" y="186" text-anchor="middle" font-size="15" font-weight="normal" class="">{ID}</text>
+<path d="M500 220 L500 340"/>
+<text x="506" y="241" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="506" y="328" text-anchor="start" font-size="17" font-weight="normal" class="">0..*</text>
+<text x="506" y="284" text-anchor="start" font-size="15" font-weight="normal" class="">sender_id</text>
+<path d="M675 220 L675 340"/>
+<text x="681" y="241" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="681" y="328" text-anchor="start" font-size="17" font-weight="normal" class="">0..*</text>
+<text x="681" y="284" text-anchor="start" font-size="15" font-weight="normal" class="">recipient_id</text>
+<path d="M725 155 L1005 155 L1005 340"/>
+<text x="737" y="146" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="1015" y="329" text-anchor="start" font-size="17" font-weight="normal" class="">0..*</text>
+<path d="M725 385 L870 385"/>
+<text x="735" y="375" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="849" y="375" text-anchor="start" font-size="17" font-weight="normal" class="">2</text>
+<path d="M590 492 L590 605"/>
+<text x="600" y="516" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="600" y="594" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<path d="M475 492 L475 530 L120 530 L120 605"/>
+<text x="481" y="511" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="126" y="598" text-anchor="start" font-size="17" font-weight="normal" class="">0..1</text>
+<text x="315" y="524" text-anchor="start" font-size="15" font-weight="normal" class="">original_id</text>
+<path d="M530 492 L530 570 L255 570 L255 605"/>
+<text x="536" y="511" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="261" y="598" text-anchor="start" font-size="17" font-weight="normal" class="">0..1</text>
+<text x="315" y="564" text-anchor="start" font-size="15" font-weight="normal" class="">reversal_id</text>
+<path d="M590 757 L590 865"/>
+<text x="601" y="779" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="601" y="852" text-anchor="start" font-size="17" font-weight="normal" class="">0..1</text>
+<text x="601" y="820" text-anchor="start" font-size="15" font-weight="normal" class="">{transfer_id}</text>
+<path d="M725 923 L1005 923 L1005 904"/>
+<text x="736" y="945" text-anchor="start" font-size="17" font-weight="normal" class="">1</text>
+<text x="1013" y="924" text-anchor="start" font-size="17" font-weight="normal" class="">0..1</text>
+<text x="790" y="912" text-anchor="start" font-size="15" font-weight="normal" class="">{transfer_id}</text>
+<text x="40" y="1050" text-anchor="start" font-size="17" font-weight="normal" class="">Сплошная линия — ассоциация. Число у конца линии задаёт кратность на этой стороне.</text>
+</svg>
